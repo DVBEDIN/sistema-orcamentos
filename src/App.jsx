@@ -1,12 +1,12 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import AppLayout from './layouts/AppLayout'
 import Dashboard from './pages/Dashboard'
+import Clients from './pages/Clients'
 import PlaceholderPage, { NotFoundPage } from './pages/PlaceholderPage'
 import {
   IconBox,
   IconFileText,
   IconSettings,
-  IconUsers,
 } from './components/Icons'
 
 /**
@@ -22,16 +22,7 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route index element={<Dashboard />} />
 
-          <Route
-            path="clientes"
-            element={
-              <PlaceholderPage
-                title="Clientes"
-                description="Cadastro, consulta e edição dos seus clientes."
-                icon={IconUsers}
-              />
-            }
-          />
+          <Route path="clientes" element={<Clients />} />
 
           <Route
             path="produtos"

@@ -67,3 +67,42 @@ export function getInitials(name) {
 
   return `${first}${last}`.toUpperCase()
 }
+
+/**
+ * Formata CPF (11 dígitos) ou CNPJ (14 dígitos).
+ * Guardamos apenas os números no banco e formatamos na exibição.
+ */
+export function formatDocument(value) {
+  const digits = String(value ?? '').replace(/\D/g, '')
+
+  if (digits.length === 11) {
+    return digits.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4')
+  }
+
+  if (digits.length === 14) {
+    return digits.replace(
+      /(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/,
+      '$1.$2.$3/$4-$5',
+    )
+  }
+
+  return value ?? ''
+}
+
+/**
+ * Formata telefone fixo (10 dígitos) ou celular (11 dígitos).
+ */
+export function formatPhone(value) {
+  const digits = String(value ?? '').replace(/\D/g, '')
+
+  if (digits.length === 11) {
+    return digits.replace(/(\d{2})(\d{5})(\d{4})/, '($1) $2-$3')
+  }
+
+  if (digits.length === 10) {
+    return digits.replace(/(\d{2})(\d{4})(\d{4})/, '($1) $2-$3')
+  }
+
+  return value ?? ''
+}
+

@@ -106,3 +106,56 @@ export function formatPhone(value) {
   return value ?? ''
 }
 
+/**
+ * Aplica a máscara de CPF ou CNPJ enquanto o usuário digita.
+ * Diferente de formatDocument, aceita valores incompletos.
+ */
+export function maskDocument(value, personType) {
+  const maxDigits = personType === 'PJ' ? 14 : 11
+  const digits = String(value ?? '').replace(/\D/g, '').slice(0, maxDigits)
+
+  if (personType === 'PJ') {
+    return digits
+      .replace(/(\d{2})(\d)/, '$1.$2')
+      .replace(/(\d{3})(\d)/, '$1.$2')
+      .replace(/(\d{3})(\d)/, '$1/$2')
+      .replace(/(\d{4})(\d{1,2})$/, '$1-$2')
+  }
+
+  return digits
+    .replace(/(\d{3})(\d)/, '$1.$2')
+    .replace(/(\d{3})(\d)/, '$1.$2')
+    .replace(/(\d{3})(\d{1,2})$/, '$1-$2')
+}
+
+/**
+ * Aplica a máscara de telefone enquanto o usuário digita.
+ */
+export function maskPhone(value) {
+  const digits = String(value ?? '').replace(/\D/g, '').slice(0, 11)
+
+  if (digits.length > 10) {
+    return digits
+      .replace(/(\d{2})(\d)/, '($1) $2')
+      .replace(/(\d{5})(\d)/, '$1-$2')
+  }
+
+  return digits
+    .replace(/(\d{2})(\d)/, '($1) $2')
+    .replace(/(\d{4})(\d)/, '$1-$2')
+}
+
+/**
+ * Retorna a data local de hoje no formato "AAAA-MM-DD".
+ * O ajuste de fuso evita que o dia mude por causa do UTC.
+ */
+export function getTodayIsoDate() {
+  const now = new Date()
+  const localDate = new Date(
+    now.getTime() - now.getTimezoneOffset() * 60 * 1000,
+  )
+
+  return localDate.toISOString().slice(0, 10)
+}
+
+

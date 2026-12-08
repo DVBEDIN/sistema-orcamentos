@@ -1,11 +1,19 @@
-import { useState } from 'react'
-import { IconClose, IconSearch } from '../components/Icons'
-import { clients } from '../data/clients'
+import { useEffect, useState } from 'react'
+import ClientFormModal from '../components/ClientFormModal'
+import {
+  IconCheckCircle,
+  IconClose,
+  IconPencil,
+  IconPlus,
+  IconSearch,
+} from '../components/Icons'
+import { clients as initialClients } from '../data/clients'
 import {
   formatDate,
   formatDocument,
   formatPhone,
   getInitials,
+  getTodayIsoDate,
 } from '../lib/format'
 import './Clients.css'
 
@@ -20,7 +28,22 @@ function getAvatarTone(id) {
 }
 
 export default function Clients() {
+  const [clients, setClients] = useState(initialClients)
   const [search, setSearch] = useState('')
+  const [isFormOpen, setIsFormOpen] = useState(false)
+  const [editingClient, setEditingClient] = useState(null)
+  const [notice, setNotice] = useState('')
+
+  // A mensagem de sucesso desaparece sozinha após alguns segundos.
+  useEffect(() => {
+    if (!notice) {
+      return undefined
+    }
+
+    const timer = window.setTimeout(() => setNotice(''), 4000)
+
+    return () => window.clearTimeout(timer)
+  }, [notice])
 
   const query = search.trim().toLowerCase()
   const digits = search.replace(/\D/g, '')
@@ -37,6 +60,53 @@ export default function Clients() {
       })
     : clients
 
+  function openCreateForm() {
+    setEditingClient(null)
+    setIsFormOpen(true)
+  }
+
+  function openEditForm(client) {
+    setEditingClient(client)
+    setIsFormOpen(true)
+  }
+
+  function closeForm() {
+    setIsFormOpen(false)
+    setEditingClient(null)
+  }
+
+  function handleSave(data) {
+    if (editingClient) {
+      setClients((current) =>
+        current.map((client) =>
+          client.id === editingClient.id ? { ...client, ...data } : client,
+        ),
+      )
+      setNotice('Cliente atualizado com sucesso.')
+    } else {
+      setClients((current) => {
+        const nextNumber =
+          current.reduce(
+            (max, client) =>
+              Math.max(max, Number(client.id.replace(/\D/g, '')) || 0),
+            0,
+          ) + 1
+
+        const newClient = {
+          id: `cli-${String(nextNumber).padStart(3, '0')}`,
+          createdAt: getTodayIsoDate(),
+          ...data,
+        }
+
+        return [newClient, ...current]
+      })
+      setSearch('')
+      setNotice('Cliente cadastrado com sucesso.')
+    }
+
+    closeForm()
+  }
+
   return (
     <div className="clients-page">
       <header className="page-header">
@@ -44,9 +114,14 @@ export default function Clients() {
           <p className="page-eyebrow">Cadastros</p>
           <h1>Clientes</h1>
           <p className="page-description">
-            Consulte e encontre os clientes cadastrados na sua empresa.
+            Consulte e gerencie os clientes cadastrados na sua empresa.
           </p>
         </div>
+
+        <button type="button" className="btn btn-primary" onClick={openCreateForm}>
+          <IconPlus size={18} />
+          Novo cliente
+        </button>
       </header>
 
       <section className="panel clients-panel">
@@ -105,6 +180,9 @@ export default function Clients() {
                   <th scope="col" className="col-created">
                     Cadastro
                   </th>
+                  <th scope="col" className="col-actions">
+                    Ações
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -152,6 +230,17 @@ export default function Clients() {
                     <td className="clients-created col-created">
                       {formatDate(client.createdAt)}
                     </td>
+                    <td className="col-actions">
+                      <button
+                        type="button"
+                        className="row-action"
+                        onClick={() => openEditForm(client)}
+                        aria-label={`Editar ${client.name}`}
+                        title="Editar cliente"
+                      >
+                        <IconPencil size={16} />
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -177,6 +266,22 @@ export default function Clients() {
           </div>
         )}
       </section>
+
+      {isFormOpen && (
+        <ClientFormModal
+          client={editingClient}
+          clients={clients}
+          onClose={closeForm}
+          onSave={handleSave}
+        />
+      )}
+
+      {notice && (
+        <div className="clients-toast" role="status" aria-live="polite">
+          <IconCheckCircle size={18} />
+          <span>{notice}</span>
+        </div>
+      )}
     </div>
   )
 }

@@ -225,8 +225,13 @@
 
 .clients-table thead th.col-actions,
 .clients-table tbody td.col-actions {
-  width: 76px;
+  width: 118px;
   text-align: right;
+}
+
+.row-actions {
+  display: inline-flex;
+  gap: 6px;
 }
 
 .row-action {
@@ -248,6 +253,12 @@
   background: var(--primary-soft);
   border-color: #c7d2fe;
   color: var(--primary);
+}
+
+.row-action.is-danger:hover {
+  background: var(--red-soft);
+  border-color: #fecaca;
+  color: var(--red);
 }
 
 /* --------------------------------------------------------------------------
@@ -377,7 +388,7 @@
 
   .clients-table thead th.col-actions,
   .clients-table tbody td.col-actions {
-    width: 64px;
+    width: auto;
     padding-left: 4px;
   }
 

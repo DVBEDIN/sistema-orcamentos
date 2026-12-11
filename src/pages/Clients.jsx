@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
 import ClientFormModal from '../components/ClientFormModal'
+import ConfirmDialog from '../components/ConfirmDialog'
 import {
   IconCheckCircle,
   IconClose,
   IconPencil,
   IconPlus,
   IconSearch,
+  IconTrash,
+  IconUsers,
 } from '../components/Icons'
 import { clients as initialClients } from '../data/clients'
 import {
@@ -32,6 +35,7 @@ export default function Clients() {
   const [search, setSearch] = useState('')
   const [isFormOpen, setIsFormOpen] = useState(false)
   const [editingClient, setEditingClient] = useState(null)
+  const [deletingClient, setDeletingClient] = useState(null)
   const [notice, setNotice] = useState('')
 
   // A mensagem de sucesso desaparece sozinha após alguns segundos.
@@ -73,6 +77,28 @@ export default function Clients() {
   function closeForm() {
     setIsFormOpen(false)
     setEditingClient(null)
+  }
+
+  function requestDelete(client) {
+    setDeletingClient(client)
+  }
+
+  function closeDeleteDialog() {
+    setDeletingClient(null)
+  }
+
+  function confirmDelete() {
+    if (!deletingClient) {
+      return
+    }
+
+    const { id, name } = deletingClient
+
+    // Atualização imutável: `filter` devolve um novo array, sem alterar o
+    // estado atual. Um novo array faz o React re-renderizar a lista.
+    setClients((current) => current.filter((client) => client.id !== id))
+    setNotice(`Cliente “${name}” excluído com sucesso.`)
+    setDeletingClient(null)
   }
 
   function handleSave(data) {
@@ -231,20 +257,46 @@ export default function Clients() {
                       {formatDate(client.createdAt)}
                     </td>
                     <td className="col-actions">
-                      <button
-                        type="button"
-                        className="row-action"
-                        onClick={() => openEditForm(client)}
-                        aria-label={`Editar ${client.name}`}
-                        title="Editar cliente"
-                      >
-                        <IconPencil size={16} />
-                      </button>
+                      <div className="row-actions">
+                        <button
+                          type="button"
+                          className="row-action"
+                          onClick={() => openEditForm(client)}
+                          aria-label={`Editar ${client.name}`}
+                          title="Editar cliente"
+                        >
+                          <IconPencil size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          className="row-action is-danger"
+                          onClick={() => requestDelete(client)}
+                          aria-label={`Excluir ${client.name}`}
+                          title="Excluir cliente"
+                        >
+                          <IconTrash size={16} />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
+          </div>
+        ) : clients.length === 0 ? (
+          <div className="clients-empty">
+            <span className="clients-empty-icon">
+              <IconUsers size={24} />
+            </span>
+            <h3>Nenhum cliente cadastrado</h3>
+            <p>
+              Sua lista está vazia. Cadastre o primeiro cliente para começar a
+              montar seus orçamentos.
+            </p>
+            <button type="button" className="btn btn-primary" onClick={openCreateForm}>
+              <IconPlus size={18} />
+              Novo cliente
+            </button>
           </div>
         ) : (
           <div className="clients-empty">
@@ -273,6 +325,16 @@ export default function Clients() {
           clients={clients}
           onClose={closeForm}
           onSave={handleSave}
+        />
+      )}
+
+      {deletingClient && (
+        <ConfirmDialog
+          title="Excluir cliente?"
+          description={`O cliente “${deletingClient.name}” será removido da lista. Esta ação não pode ser desfeita.`}
+          confirmLabel="Excluir cliente"
+          onClose={closeDeleteDialog}
+          onConfirm={confirmDelete}
         />
       )}
 

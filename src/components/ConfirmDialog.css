@@ -1,0 +1,142 @@
+/* ==========================================================================
+   Modal de confirmação reutilizável
+   ========================================================================== */
+
+.confirm-modal {
+  width: min(440px, calc(100vw - 32px));
+  max-width: none;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 32px 80px -24px rgba(15, 23, 42, 0.5);
+  overflow: hidden;
+}
+
+.confirm-modal[open] {
+  animation: confirm-modal-enter 0.18s ease-out;
+}
+
+.confirm-modal::backdrop {
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(2px);
+  animation: confirm-modal-backdrop 0.18s ease-out;
+}
+
+@keyframes confirm-modal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes confirm-modal-backdrop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Conteúdo
+   -------------------------------------------------------------------------- */
+
+.confirm-modal-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 22px 22px 18px;
+}
+
+.confirm-modal-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+}
+
+.confirm-modal-icon.is-danger {
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.confirm-modal-icon.is-primary {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.confirm-modal-content {
+  flex: 1;
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.confirm-modal-title {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.confirm-modal-description {
+  margin-top: 5px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.confirm-modal-close {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.confirm-modal-close:hover {
+  background: #f1f5f9;
+  color: var(--ink);
+}
+
+/* --------------------------------------------------------------------------
+   Rodapé
+   -------------------------------------------------------------------------- */
+
+.confirm-modal-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 22px;
+  border-top: 1px solid var(--border);
+  background: #f8fafc;
+}
+
+/* --------------------------------------------------------------------------
+   Responsivo
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 420px) {
+  .confirm-modal-foot {
+    flex-direction: column-reverse;
+  }
+
+  .confirm-modal-foot .btn {
+    width: 100%;
+  }
+}

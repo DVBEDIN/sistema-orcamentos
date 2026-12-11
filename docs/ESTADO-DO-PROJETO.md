@@ -4,7 +4,7 @@
 **Repositório:** https://github.com/DVBEDIN/sistema-orcamentos
 **Branch principal:** `main`
 **Situação do Git:** sincronizado com `origin/main`
-**Último commit:** `880bbc8 feat: adiciona exclusao de clientes com confirmacao`
+**Último commit:** `8b3b1a4 feat: integra supabase, autenticacao e clientes`
 
 ---
 
@@ -37,7 +37,7 @@ Posteriormente, usar o projeto como demonstração para serviços na Workana.
 | CSS puro com variáveis | Estilização e design system |
 | Oxlint 1.94.0 | Lint |
 | Git + GitHub | Versionamento |
-| Supabase | Ainda não integrado |
+| Supabase (`@supabase/supabase-js` 2.x) | Autenticação, PostgreSQL, RLS e persistência |
 | Cloudflare Pages | Ainda não configurado |
 
 **Ambiente verificado:** Node.js 26.14.0 e npm 11.21.3 no Windows.
@@ -53,11 +53,14 @@ cd C:\Users\DBedin\sistema-orcamentos
 
 # Desenvolvimento
 npm.cmd run dev
-# http://127.0.0.1:5173
+# http://localhost:5173
 
 # Qualidade
 npm.cmd run lint
 npm.cmd run build
+
+# Conexão com o Supabase
+npm.cmd run check:supabase
 
 # Git
 git status
@@ -65,6 +68,8 @@ git add .
 git commit -m "tipo: descricao"
 git push
 ```
+
+Antes de rodar, copie `.env.example` para `.env.local` e preencha `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`. O `.env.local` é ignorado pelo Git.
 
 O projeto não possui testes automatizados nesta etapa. A validação é feita com lint, build e testes manuais no navegador.
 
@@ -78,39 +83,57 @@ sistema-orcamentos/
 ├── package.json
 ├── vite.config.js
 ├── .gitignore
+├── .env.example
 ├── public/
 │   └── favicon.svg
 ├── docs/
 │   └── ESTADO-DO-PROJETO.md
+├── scripts/
+│   └── check-supabase.mjs
+├── supabase/
+│   ├── migrations/
+│   │   └── 20261210120000_create_clients.sql
+│   └── verify-clients.sql
 └── src/
     ├── App.jsx
     ├── main.jsx
     ├── index.css
     ├── components/
+    │   ├── AuthLoading.jsx
+    │   ├── AuthLoading.css
     │   ├── ClientFormModal.jsx
     │   ├── ClientFormModal.css
     │   ├── ConfirmDialog.jsx
     │   ├── ConfirmDialog.css
     │   ├── Icons.jsx
+    │   ├── RequireAuth.jsx
     │   ├── Sidebar.jsx
     │   ├── StatCard.jsx
     │   ├── StatusBadge.jsx
     │   └── Topbar.jsx
+    ├── context/
+    │   ├── auth-context.js
+    │   ├── AuthProvider.jsx
+    │   └── useAuth.js
     ├── data/
-    │   ├── clients.js
     │   └── dashboard.js
     ├── layouts/
     │   ├── AppLayout.jsx
     │   └── AppLayout.css
     ├── lib/
-    │   └── format.js
-    └── pages/
-        ├── Clients.jsx
-        ├── Clients.css
-        ├── Dashboard.jsx
-        ├── Dashboard.css
-        ├── PlaceholderPage.jsx
-        └── PlaceholderPage.css
+    │   ├── format.js
+    │   └── supabase.js
+    ├── pages/
+    │   ├── Clients.jsx
+    │   ├── Clients.css
+    │   ├── Dashboard.jsx
+    │   ├── Dashboard.css
+    │   ├── Login.jsx
+    │   ├── Login.css
+    │   ├── PlaceholderPage.jsx
+    │   └── PlaceholderPage.css
+    └── services/
+        └── clients.js
 ```
 
 ### Responsabilidade dos principais arquivos
@@ -118,21 +141,28 @@ sistema-orcamentos/
 | Arquivo | Responsabilidade |
 |---|---|
 | `src/main.jsx` | Ponto de entrada do React |
-| `src/App.jsx` | Mapa de rotas |
+| `src/App.jsx` | Mapa de rotas e proteção por sessão |
 | `src/index.css` | Tokens de design, reset, botões, painéis e estilos globais |
+| `src/context/auth-context.js` | Objeto de contexto de autenticação |
+| `src/context/AuthProvider.jsx` | Carrega a sessão e expõe `signIn`, `signUp` e `signOut` |
+| `src/context/useAuth.js` | Hook de acesso à sessão |
 | `src/layouts/AppLayout.jsx` | Moldura com sidebar, topbar, `Outlet` e controle da gaveta mobile |
 | `src/components/Sidebar.jsx` | Menu lateral e destaque da rota ativa |
-| `src/components/Topbar.jsx` | Busca global, notificações e perfil (visuais) |
+| `src/components/Topbar.jsx` | Busca, notificações e menu do usuário com logout |
+| `src/components/RequireAuth.jsx` | Bloqueia rotas internas sem sessão |
+| `src/components/AuthLoading.jsx` | Espera enquanto a sessão inicial é lida |
 | `src/components/StatCard.jsx` | Cartão reutilizável de indicador |
 | `src/components/StatusBadge.jsx` | Selo de status de orçamento |
-| `src/components/ClientFormModal.jsx` | Modal de cadastro/edição de cliente |
-| `src/components/ConfirmDialog.jsx` | Modal de confirmação reutilizável (ações destrutivas) |
+| `src/components/ClientFormModal.jsx` | Modal de cadastro/edição de cliente, com salvamento assíncrono |
+| `src/components/ConfirmDialog.jsx` | Modal de confirmação reutilizável, com ação assíncrona |
 | `src/components/Icons.jsx` | Ícones SVG internos, sem biblioteca externa |
 | `src/data/dashboard.js` | Dados fictícios do dashboard |
-| `src/data/clients.js` | Clientes fictícios iniciais |
-| `src/lib/format.js` | Formatação de moeda, data, documento, telefone, máscaras e data atual |
+| `src/lib/format.js` | Formatação de moeda, data, documento, telefone, máscaras e datas ISO |
+| `src/lib/supabase.js` | Instância única do cliente Supabase |
+| `src/services/clients.js` | CRUD de clientes no banco e conversão de formatos |
 | `src/pages/Dashboard.jsx` | Indicadores, gráficos e tabela de orçamentos recentes |
-| `src/pages/Clients.jsx` | Listagem, busca, criação e edição de clientes |
+| `src/pages/Clients.jsx` | Listagem, busca, criação, edição e exclusão de clientes |
+| `src/pages/Login.jsx` | Entrar e criar conta |
 | `src/pages/PlaceholderPage.jsx` | Telas em construção e página 404 |
 
 ---
@@ -153,12 +183,15 @@ sistema-orcamentos/
 
 | Rota | Situação |
 |---|---|
-| `/` | Dashboard implementado |
-| `/clientes` | Implementado (listar, buscar, criar, editar e excluir) |
+| `/login` | Pública (entrar e criar conta) |
+| `/` | Dashboard implementado (protegido) |
+| `/clientes` | Implementado com persistência no Supabase (listar, buscar, criar, editar e excluir) |
 | `/produtos` | Placeholder “em construção” |
 | `/orcamentos` | Placeholder “em construção” |
 | `/configuracoes` | Placeholder “em construção” |
-| `*` | Página 404 |
+| `*` | Página 404 (protegida) |
+
+> Todas as rotas, exceto `/login`, exigem sessão ativa.
 
 ### 5.3 Dashboard
 
@@ -174,22 +207,25 @@ sistema-orcamentos/
 
 ### 5.4 Clientes
 
-- Lista com 8 clientes fictícios.
+- Lista carregada do Supabase: cada conta vê apenas os próprios clientes.
+- Estado de carregamento com spinner e estado de erro com “Tentar novamente”.
 - Busca por nome, e-mail, CPF/CNPJ formatado ou somente dígitos.
 - Contador de resultados.
 - Limpeza da busca pelo botão ou pela tecla `Esc`.
 - Estado vazio quando não há resultados.
-- Cadastro de cliente em modal.
+- Cadastro de cliente em modal, com salvamento assíncrono.
 - Edição de cliente com dados preenchidos.
 - Exclusão com modal de confirmação reutilizável (`ConfirmDialog`).
 - Foco inicial no botão “Cancelar” em ação destrutiva; `Esc`, X e clique no fundo cancelam.
 - Duas ações por linha: editar e excluir.
 - Estado vazio distinto para “nenhum cliente cadastrado” (com botão para cadastrar) e para busca sem resultados.
 - Máscaras de CPF, CNPJ e telefone.
-- Validação de nome, documento, e-mail, telefone e UF.
-- Bloqueio de documento duplicado (validação de interface).
+- Validação de nome, documento, e-mail, telefone e UF na interface.
+- Documento duplicado bloqueado na interface e pelo índice único do banco.
+- Erros do servidor exibidos dentro do modal ou do diálogo, sem perder o que foi digitado.
 - Mensagem de sucesso com desaparecimento automático após 4 segundos, usada no cadastro, na edição e na exclusão.
 - Novo cliente entra no topo da lista.
+- Alterações persistem após recarregar a página.
 - Layout responsivo da tabela:
   - abaixo de 900 px: oculta “Cadastro”;
   - abaixo de 640 px: oculta “Documento” e “Cidade/UF”;
@@ -226,6 +262,7 @@ O formulário usa o elemento nativo `<dialog>` com `showModal()`, que fornece fo
   - `formatPhone`
   - `maskDocument`
   - `maskPhone`
+  - `toLocalIsoDate`
   - `getTodayIsoDate`
 
 ### 5.7 Acessibilidade
@@ -235,9 +272,25 @@ O formulário usa o elemento nativo `<dialog>` com `showModal()`, que fornece fo
 - Foco visível.
 - Modal nativo com comportamento acessível.
 - Modal de confirmação com `aria-labelledby`, `aria-describedby` e foco controlado.
+- Login com labels, foco inicial no e-mail e erros com `role="alert"`.
+- Menu do usuário com `aria-haspopup` e `aria-expanded`.
 - Mensagem de sucesso com `role="status"` e `aria-live="polite"`.
 - Respeito a `prefers-reduced-motion`.
 - Sidebar fechada no mobile removida da árvore de acessibilidade com `visibility: hidden`.
+
+### 5.8 Autenticação e segurança
+
+- Supabase Auth com e-mail e senha.
+- Cadastro, login e logout.
+- Sessão persistida no navegador (localStorage) e renovada automaticamente.
+- Rotas internas protegidas por `RequireAuth`; `/login` é pública.
+- Após o login, o usuário volta à rota que tentou abrir (`location.state.from`).
+- Topbar mostra o e-mail da conta e o botão “Sair”.
+- RLS na tabela `clients`: cada conta lê e grava apenas os próprios registros.
+- Permissão explícita apenas para o papel `authenticated`; `anon` sem acesso.
+- `user_id` preenchido por `default auth.uid()`, nunca pelo front-end.
+- Erros do Supabase Auth traduzidos para mensagens em português.
+- Confirmação de e-mail desativada no ambiente de desenvolvimento; deve ser reativada na publicação.
 
 ---
 
@@ -245,45 +298,48 @@ O formulário usa o elemento nativo `<dialog>` com `showModal()`, que fornece fo
 
 ### Dados de clientes
 
-Arquivo: `src/data/clients.js`.
+Tabela `public.clients` no Supabase, criada por `supabase/migrations/20261210120000_create_clients.sql`.
 
-Campos:
+Colunas principais:
 
-```js
-{
-  id: 'cli-001',
-  name: 'Ana Paula Ribeiro',
-  personType: 'PF', // ou 'PJ'
-  document: '01234567890',
-  email: 'ana.ribeiro@email.com',
-  phone: '51998124477',
-  city: 'Lajeado',
-  state: 'RS',
-  createdAt: '2026-11-04',
-}
-```
+- `id` (uuid);
+- `user_id` (uuid, dono do registro, default `auth.uid()`);
+- `name`, `person_type`, `document`, `email`, `phone`, `city`, `state`;
+- `created_at`, `updated_at` (timestamptz; `updated_at` mantido por trigger).
+
+Regras no banco:
+
+- documento opcional, mas único por conta quando informado;
+- constraints de tamanho de nome, tipo PF/PJ, CPF (11) / CNPJ (14), e-mail, telefone e UF;
+- RLS habilitada com quatro políticas (select, insert, update, delete) por usuário;
+- `grant` explícito apenas para o papel `authenticated`.
+
+A interface usa camelCase e strings vazias; `src/services/clients.js` converte para snake_case e `NULL`.
+
+Também disponível: `supabase/verify-clients.sql`, com consultas para conferir RLS, políticas, privilégios e constraints.
 
 ### Limitações conhecidas
 
-- **Não há persistência:** ao recarregar a página, os clientes voltam aos 8 iniciais.
-- **Supabase ainda não integrado.**
-- **Autenticação e RLS ainda não existem.**
+- **Produtos, Orçamentos e Configurações** continuam placeholders e sem persistência.
 - **Dashboard usa dados fictícios** e não reflete os clientes/orçamentos reais.
+- **Busca de clientes é feita no navegador**: a lista inteira é carregada; sem paginação.
 - **Busca global da topbar e notificações são apenas visuais.**
-- **Produtos, Orçamentos e Configurações são placeholders.**
 - **Geração de PDF ainda não existe.**
 - **Publicação e domínio ainda não configurados.**
 - **Sem testes automatizados.**
 - **Sem README específico do projeto** (o README atual ainda é o do template Vite).
 - A validação de CPF/CNPJ verifica apenas quantidade de dígitos; não valida os dígitos verificadores.
-- A duplicidade de documento é validada só na interface; o banco deverá ter uma restrição `unique`.
-- Busca de clientes não inclui telefone.
+- A exclusão é física; quando existirem orçamentos, será preciso decidir entre inativar o cliente ou restringir a exclusão.
+- A confirmação de e-mail está desligada em desenvolvimento; reativar em produção com SMTP configurado.
+- Sessão expirada durante uma ação mostra mensagem genérica; não há tratamento dedicado de reautenticação.
+- O bundle passa de 500 kB (aviso do Vite) por causa do `supabase-js`; candidato a code splitting.
 
 ---
 
 ## 7. Commits realizados
 
 ```text
+8b3b1a4 feat: integra supabase, autenticacao e clientes
 880bbc8 feat: adiciona exclusao de clientes com confirmacao
 a8a88d9 feat: adiciona cadastro e edicao de clientes
 fdac912 feat: adiciona listagem e busca de clientes
@@ -305,43 +361,32 @@ Todos estão em `origin/main`.
 7. **Modal nativo `<dialog>`** em vez de biblioteca de modal.
 8. **Estilos de painel compartilhados** movidos para `src/index.css`.
 9. **Marca provisória “OrçaPro”**; dados da empresa virão do módulo de Configurações.
-10. **Dados em memória** até a integração com Supabase.
+10. **Persistência no Supabase** com RLS por usuário; não há banco local.
 11. **Modal de confirmação genérico** (`ConfirmDialog`) com foco inicial no botão de cancelar, reutilizável em Produtos e Orçamentos.
+12. **Supabase Auth com e-mail e senha**, sem biblioteca de UI de autenticação.
+13. **RLS por usuário** (`auth.uid()`), sem organizações/equipes nesta fase.
+14. **Camada de serviço** (`src/services`) isolando o banco e convertendo snake_case ↔ camelCase.
+15. **Grants explícitos** para `authenticated`; a opção de liberar novas tabelas automaticamente ficou desmarcada.
+16. **Validação dupla**: interface para experiência e constraints/unique no Postgres para integridade.
+17. **Contexto separado em três arquivos** (contexto, provider e hook) para preservar o Fast Refresh.
+18. **Mutação pessimista**: a tela só muda depois da confirmação do banco; erros ficam no modal/diálogo.
 
 ---
 
 ## 9. Próximos passos recomendados
 
-### Etapa 2.3 — Exclusão de clientes (concluída)
-
-- Botão de excluir em cada linha, com confirmação em modal reutilizável.
-- Remoção do cliente do estado com `filter` e mensagem de sucesso.
-- Estado vazio específico quando a lista fica sem clientes.
-- Validação com lint, build e navegador concluída.
-
-### Etapa 3 — Supabase, autenticação e persistência
-
-Sugestão de subdivisão:
-
-1. Criar o projeto no Supabase.
-2. Instalar `@supabase/supabase-js`.
-3. Configurar variáveis de ambiente em `.env.local` (nunca commitar).
-4. Criar a tabela `clients` com SQL.
-5. Adicionar `unique` para documento e índices de busca.
-6. Implementar autenticação (login/cadastro e sessão).
-7. Criar políticas RLS por usuário/empresa.
-8. Criar uma camada de serviço (`src/services/clients.js`) para isolar o Supabase.
-9. Substituir o estado em memória por consultas reais.
-10. Tratar carregamento, erro e estado vazio.
-
-> Alternativa: antes do Supabase, construir o módulo de Produtos e Serviços em memória. Porém, conectar Clientes ao Supabase agora cria uma **fatia vertical completa** (interface → banco) e facilita repetir o padrão nos próximos módulos. Essa é a recomendação.
+> Etapas 1, 2 (dashboard, listagem, cadastro, edição e exclusão de clientes) e 3
+> (Supabase, autenticação e persistência) estão concluídas. A partir daqui, os
+> próximos módulos seguem o padrão já validado em Clientes: tabela com RLS,
+> camada de serviço e tela com carregamento/erro/estado vazio.
 
 ### Etapa 4 — Produtos e serviços
 
-- CRUD de produtos/serviços.
-- Descrição, preço unitário, categoria e situação ativo/inativo.
-- Busca e filtros.
-- Persistência no Supabase seguindo o padrão de Clientes.
+- Criar tabela `products` no Supabase com RLS por usuário.
+- Preço em centavos (inteiro) para evitar erro de ponto flutuante.
+- Descrição, categoria, unidade e situação ativo/inativo.
+- Tela com busca e filtro de situação.
+- Camada de serviço e tratamento de carregamento/erro seguindo o padrão de Clientes.
 
 ### Etapa 5 — Orçamentos
 
@@ -370,10 +415,14 @@ Sugestão de subdivisão:
 
 - Cloudflare Pages.
 - Build de produção.
-- Variáveis de ambiente na plataforma.
+- Variáveis de ambiente na plataforma (`VITE_SUPABASE_URL` e publishable key).
 - Fallback de SPA para rotas como `/clientes` (arquivo `_redirects` ou configuração equivalente).
+- Reativar a confirmação de e-mail e configurar SMTP.
+- Adicionar a URL publicada nas Redirect URLs do Supabase Auth.
+- Revisar o Security Advisor e as políticas RLS em produção.
 - Domínio, DNS e HTTPS.
 - Testes em produção.
+- Opcional: code splitting para reduzir o bundle inicial.
 
 ### Etapa 9 — Documentação e portfólio
 
@@ -394,8 +443,8 @@ em C:\Users\DBedin\sistema-orcamentos.
 Leia o arquivo docs/ESTADO-DO-PROJETO.md e o código atual do projeto.
 O repositório está em https://github.com/DVBEDIN/sistema-orcamentos.
 
-Vamos continuar na etapa 2.3: exclusão de clientes com modal de confirmação,
-remoção da lista e mensagem de sucesso.
+Vamos continuar na etapa 4: módulo de Produtos e Serviços, com tabela
+no Supabase, RLS por usuário e CRUD seguindo o padrão de Clientes.
 
 Mantenha o acompanhamento passo a passo, explique os conceitos de React
 envolvidos e não avance sem validar o funcionamento comigo.
@@ -406,6 +455,6 @@ envolvidos e não avance sem validar o funcionamento comigo.
 ## 11. Observações de ambiente
 
 - Usar `npm.cmd` no PowerShell por causa da política de execução de scripts.
-- O Vite roda em `http://127.0.0.1:5173`.
+- O Vite roda em `http://localhost:5173`.
 - `node_modules` e `dist` estão no `.gitignore`.
 - O arquivo `.env.local` também está coberto por `*.local` no `.gitignore`; manter credenciais fora do repositório.

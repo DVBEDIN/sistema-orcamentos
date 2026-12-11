@@ -356,6 +356,77 @@
   background: #f1f5f9;
 }
 
+.topbar-user {
+  position: relative;
+}
+
+/* Camada invisível que fecha o menu ao clicar fora. */
+.topbar-user-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  border: 0;
+  background: transparent;
+  cursor: default;
+}
+
+.topbar-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 41;
+  width: 240px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 20px 40px -16px rgba(15, 23, 42, 0.25);
+}
+
+.topbar-menu-email {
+  margin-bottom: 6px;
+  padding: 8px 10px 10px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 11.5px;
+  overflow-wrap: anywhere;
+}
+
+.topbar-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.topbar-menu-item:hover {
+  background: var(--red-soft);
+  color: #b91c1c;
+}
+
+.topbar-profile-text {
+  min-width: 0;
+}
+
+.topbar-profile-text strong,
+.topbar-profile-text span {
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .topbar-profile-text strong {
   display: block;
   color: var(--ink);

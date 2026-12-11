@@ -208,6 +208,22 @@
   line-height: 1.4;
 }
 
+.client-form-error {
+  margin-top: 16px;
+  padding: 10px 12px;
+  border: 1px solid #fecaca;
+  border-radius: 9px;
+  background: var(--red-soft);
+  color: #b91c1c;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.client-modal-foot .btn:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
 /* --------------------------------------------------------------------------
    Rodapé do modal
    -------------------------------------------------------------------------- */

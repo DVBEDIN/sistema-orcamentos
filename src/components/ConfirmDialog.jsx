@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { IconAlertTriangle, IconClose } from './Icons'
 import './ConfirmDialog.css'
 
@@ -28,6 +28,26 @@ export default function ConfirmDialog({
 }) {
   const dialogRef = useRef(null)
   const cancelButtonRef = useRef(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState('')
+
+  async function handleConfirm() {
+    setIsSubmitting(true)
+    setSubmitError('')
+
+    try {
+      // Em caso de sucesso o componente pai desmonta o modal.
+      // Em caso de erro, a mensagem fica visível aqui e o modal continua aberto.
+      await onConfirm()
+    } catch (error) {
+      console.error(error)
+      setSubmitError(
+        error.message || 'Não foi possível concluir a ação. Tente novamente.',
+      )
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -82,6 +102,12 @@ export default function ConfirmDialog({
           <p className="confirm-modal-description" id="confirm-modal-description">
             {description}
           </p>
+
+          {submitError && (
+            <p className="confirm-modal-error" role="alert">
+              {submitError}
+            </p>
+          )}
         </div>
 
         <button
@@ -106,9 +132,10 @@ export default function ConfirmDialog({
         <button
           type="button"
           className={`btn btn-${variant}`}
-          onClick={onConfirm}
+          onClick={handleConfirm}
+          disabled={isSubmitting}
         >
-          {confirmLabel}
+          {isSubmitting ? 'Aguarde…' : confirmLabel}
         </button>
       </footer>
     </dialog>

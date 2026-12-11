@@ -1,6 +1,25 @@
-import { IconBell, IconMenu, IconSearch } from './Icons'
+import { useState } from 'react'
+import { useAuth } from '../context/useAuth'
+import { IconBell, IconLogout, IconMenu, IconSearch } from './Icons'
 
 export default function Topbar({ onMenuClick }) {
+  const { user, signOut } = useAuth()
+  const [isMenuOpen, setIsMenuOpen] = useState(false)
+
+  const email = user?.email ?? ''
+  const emailName = email.split('@')[0]
+  const initials = email.slice(0, 2).toUpperCase() || 'OP'
+
+  async function handleSignOut() {
+    setIsMenuOpen(false)
+
+    try {
+      await signOut()
+    } catch (error) {
+      console.error('Falha ao sair:', error)
+    }
+  }
+
   return (
     <header className="topbar">
       <button
@@ -33,13 +52,57 @@ export default function Topbar({ onMenuClick }) {
 
         <span className="topbar-divider" aria-hidden="true" />
 
-        <button type="button" className="topbar-profile" aria-label="Menu do usuário">
-          <span className="avatar avatar-sm">AD</span>
-          <span className="topbar-profile-text">
-            <strong>Empresa Demo</strong>
-            <span>Administrador</span>
-          </span>
-        </button>
+        <div
+          className="topbar-user"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              setIsMenuOpen(false)
+            }
+          }}
+        >
+          <button
+            type="button"
+            className="topbar-profile"
+            onClick={() => setIsMenuOpen((current) => !current)}
+            aria-label="Menu do usuário"
+            aria-haspopup="menu"
+            aria-expanded={isMenuOpen}
+          >
+            <span className="avatar avatar-sm" aria-hidden="true">
+              {initials}
+            </span>
+            <span className="topbar-profile-text">
+              <strong title={email}>{emailName || 'Minha conta'}</strong>
+              <span title={email}>{email}</span>
+            </span>
+          </button>
+
+          {isMenuOpen && (
+            <>
+              <button
+                type="button"
+                className="topbar-user-backdrop"
+                onClick={() => setIsMenuOpen(false)}
+                aria-label="Fechar menu do usuário"
+                tabIndex={-1}
+              />
+              <div className="topbar-menu" role="menu">
+                <p className="topbar-menu-email" title={email}>
+                  {email}
+                </p>
+                <button
+                  type="button"
+                  className="topbar-menu-item"
+                  role="menuitem"
+                  onClick={handleSignOut}
+                >
+                  <IconLogout size={16} />
+                  Sair
+                </button>
+              </div>
+            </>
+          )}
+        </div>
       </div>
     </header>
   )

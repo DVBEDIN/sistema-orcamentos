@@ -1,0 +1,198 @@
+/* ==========================================================================
+   Página de login / cadastro
+   ========================================================================== */
+
+.login-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  min-height: 100vh;
+  padding: 28px 20px;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(99, 102, 241, 0.14), transparent 42%),
+    radial-gradient(circle at 88% 82%, rgba(14, 165, 233, 0.12), transparent 44%),
+    #f8fafc;
+}
+
+.login-card {
+  width: min(420px, 100%);
+  padding: 30px 30px 26px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 32px 64px -32px rgba(15, 23, 42, 0.35);
+}
+
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 26px;
+}
+
+.login-brand-mark {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #818cf8, #4f46e5);
+  box-shadow: 0 8px 18px -8px rgba(79, 70, 229, 0.6);
+  color: #ffffff;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.login-brand-name {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.login-brand-tagline {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.login-title {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.login-subtitle {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.login-alert {
+  margin-top: 16px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.login-alert.is-error {
+  background: var(--red-soft);
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+.login-alert.is-info {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1d4ed8;
+}
+
+/* --------------------------------------------------------------------------
+   Formulário
+   -------------------------------------------------------------------------- */
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.login-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.login-field label {
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.login-field input {
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  outline: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13.5px;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.login-field input::placeholder {
+  color: var(--subtle);
+}
+
+.login-field input:focus {
+  border-color: #818cf8;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+}
+
+.login-submit {
+  width: 100%;
+  margin-top: 6px;
+}
+
+.login-submit:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+/* --------------------------------------------------------------------------
+   Alternância entre entrar e criar conta
+   -------------------------------------------------------------------------- */
+
+.login-switch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.login-switch-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--primary);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.login-switch-button:hover {
+  color: var(--primary-strong);
+  text-decoration: underline;
+}
+
+.login-footnote {
+  color: var(--subtle);
+  font-size: 11.5px;
+  text-align: center;
+}
+
+/* --------------------------------------------------------------------------
+   Responsivo
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 480px) {
+  .login-card {
+    padding: 24px 20px 22px;
+  }
+
+  .login-title {
+    font-size: 20px;
+  }
+}

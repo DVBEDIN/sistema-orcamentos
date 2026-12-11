@@ -94,6 +94,22 @@
   overflow-wrap: anywhere;
 }
 
+.confirm-modal-error {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  background: var(--red-soft);
+  color: #b91c1c;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.confirm-modal-foot .btn:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
 .confirm-modal-close {
   display: grid;
   place-items: center;

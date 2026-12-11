@@ -146,16 +146,33 @@ export function maskPhone(value) {
 }
 
 /**
+ * Converte qualquer data (Date ou texto ISO) para "AAAA-MM-DD" no fuso local.
+ * Usado para exibir `created_at` do Supabase sem o dia "pular" por causa do UTC.
+ */
+export function toLocalIsoDate(value) {
+  if (!value) {
+    return ''
+  }
+
+  const date = new Date(value)
+
+  if (Number.isNaN(date.getTime())) {
+    return ''
+  }
+
+  const localDate = new Date(
+    date.getTime() - date.getTimezoneOffset() * 60 * 1000,
+  )
+
+  return localDate.toISOString().slice(0, 10)
+}
+
+/**
  * Retorna a data local de hoje no formato "AAAA-MM-DD".
  * O ajuste de fuso evita que o dia mude por causa do UTC.
  */
 export function getTodayIsoDate() {
-  const now = new Date()
-  const localDate = new Date(
-    now.getTime() - now.getTimezoneOffset() * 60 * 1000,
-  )
-
-  return localDate.toISOString().slice(0, 10)
+  return toLocalIsoDate(new Date())
 }
 
 

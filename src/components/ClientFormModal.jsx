@@ -104,6 +104,8 @@ export default function ClientFormModal({ client, clients, onClose, onSave }) {
   const nameInputRef = useRef(null)
   const [values, setValues] = useState(() => getInitialValues(client))
   const [errors, setErrors] = useState({})
+  const [submitError, setSubmitError] = useState('')
+  const [isSaving, setIsSaving] = useState(false)
   const isEditing = Boolean(client)
 
   useEffect(() => {
@@ -128,6 +130,7 @@ export default function ClientFormModal({ client, clients, onClose, onSave }) {
 
   function setField(field, value) {
     setValues((current) => ({ ...current, [field]: value }))
+    setSubmitError('')
     setErrors((current) => {
       if (!current[field]) {
         return current
@@ -147,14 +150,16 @@ export default function ClientFormModal({ client, clients, onClose, onSave }) {
       personType,
       document: '',
     }))
+    setSubmitError('')
     setErrors((current) => ({ ...current, personType: undefined, document: undefined }))
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
 
     const nextErrors = validate(values, clients, client?.id)
     setErrors(nextErrors)
+    setSubmitError('')
 
     const firstError = Object.keys(nextErrors)[0]
 
@@ -164,15 +169,28 @@ export default function ClientFormModal({ client, clients, onClose, onSave }) {
       return
     }
 
-    onSave({
-      name: values.name.trim(),
-      personType: values.personType,
-      document: values.document.replace(/\D/g, ''),
-      email: values.email.trim(),
-      phone: values.phone.replace(/\D/g, ''),
-      city: values.city.trim(),
-      state: values.state.trim().toUpperCase(),
-    })
+    setIsSaving(true)
+
+    try {
+      // O pai grava no Supabase e fecha o modal em caso de sucesso.
+      // Se der erro, a exceção cai no catch e o modal continua aberto.
+      await onSave({
+        name: values.name.trim(),
+        personType: values.personType,
+        document: values.document.replace(/\D/g, ''),
+        email: values.email.trim(),
+        phone: values.phone.replace(/\D/g, ''),
+        city: values.city.trim(),
+        state: values.state.trim().toUpperCase(),
+      })
+    } catch (error) {
+      console.error(error)
+      setSubmitError(
+        error.message || 'Não foi possível salvar o cliente. Tente novamente.',
+      )
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   return (
@@ -363,14 +381,24 @@ export default function ClientFormModal({ client, clients, onClose, onSave }) {
               <FieldError id="client-state-error">{errors.state}</FieldError>
             </div>
           </div>
+
+          {submitError && (
+            <p className="client-form-error" role="alert">
+              {submitError}
+            </p>
+          )}
         </div>
 
         <footer className="client-modal-foot">
           <button type="button" className="btn btn-secondary" onClick={onClose}>
             Cancelar
           </button>
-          <button type="submit" className="btn btn-primary">
-            {isEditing ? 'Salvar alterações' : 'Cadastrar cliente'}
+          <button type="submit" className="btn btn-primary" disabled={isSaving}>
+            {isSaving
+              ? 'Salvando…'
+              : isEditing
+                ? 'Salvar alterações'
+                : 'Cadastrar cliente'}
           </button>
         </footer>
       </form>

@@ -1,65 +1,72 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { IconBox, IconFileText, IconSettings } from './components/Icons'
+import RequireAuth from './components/RequireAuth'
+import { AuthProvider } from './context/AuthProvider'
 import AppLayout from './layouts/AppLayout'
-import Dashboard from './pages/Dashboard'
 import Clients from './pages/Clients'
+import Dashboard from './pages/Dashboard'
+import Login from './pages/Login'
 import PlaceholderPage, { NotFoundPage } from './pages/PlaceholderPage'
-import {
-  IconBox,
-  IconFileText,
-  IconSettings,
-} from './components/Icons'
 
 /**
  * Mapa de rotas da aplicação.
  *
- * O AppLayout é a moldura (sidebar + topbar) e o <Outlet /> dentro dele
- * troca apenas o conteúdo conforme o endereço acessado.
+ * - /login fica fora da moldura administrativa.
+ * - <RequireAuth /> protege o grupo inteiro: sem sessão, redireciona.
+ * - <AppLayout /> é a moldura (sidebar + topbar) e o <Outlet /> dentro dele
+ *   troca apenas o conteúdo conforme o endereço acessado.
  */
 export default function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        <Route element={<AppLayout />}>
-          <Route index element={<Dashboard />} />
+      <AuthProvider>
+        <Routes>
+          <Route path="login" element={<Login />} />
 
-          <Route path="clientes" element={<Clients />} />
+          <Route element={<RequireAuth />}>
+            <Route element={<AppLayout />}>
+              <Route index element={<Dashboard />} />
 
-          <Route
-            path="produtos"
-            element={
-              <PlaceholderPage
-                title="Produtos e serviços"
-                description="Catálogo de itens, preços, categorias e situação."
-                icon={IconBox}
+              <Route path="clientes" element={<Clients />} />
+
+              <Route
+                path="produtos"
+                element={
+                  <PlaceholderPage
+                    title="Produtos e serviços"
+                    description="Catálogo de itens, preços, categorias e situação."
+                    icon={IconBox}
+                  />
+                }
               />
-            }
-          />
 
-          <Route
-            path="orcamentos"
-            element={
-              <PlaceholderPage
-                title="Orçamentos"
-                description="Criação, histórico e controle de status dos orçamentos."
-                icon={IconFileText}
+              <Route
+                path="orcamentos"
+                element={
+                  <PlaceholderPage
+                    title="Orçamentos"
+                    description="Criação, histórico e controle de status dos orçamentos."
+                    icon={IconFileText}
+                  />
+                }
               />
-            }
-          />
 
-          <Route
-            path="configuracoes"
-            element={
-              <PlaceholderPage
-                title="Configurações"
-                description="Dados da empresa, logotipo e preferências de apresentação."
-                icon={IconSettings}
+              <Route
+                path="configuracoes"
+                element={
+                  <PlaceholderPage
+                    title="Configurações"
+                    description="Dados da empresa, logotipo e preferências de apresentação."
+                    icon={IconSettings}
+                  />
+                }
               />
-            }
-          />
 
-          <Route path="*" element={<NotFoundPage />} />
-        </Route>
-      </Routes>
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
+          </Route>
+        </Routes>
+      </AuthProvider>
     </BrowserRouter>
   )
 }

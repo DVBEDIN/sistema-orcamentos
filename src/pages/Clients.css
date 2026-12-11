@@ -299,6 +299,42 @@
 }
 
 /* --------------------------------------------------------------------------
+   Carregamento
+   -------------------------------------------------------------------------- */
+
+.clients-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 64px 24px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.clients-loading-spinner {
+  width: 30px;
+  height: 30px;
+  border: 3px solid #e2e8f0;
+  border-top-color: var(--primary);
+  border-radius: 999px;
+  animation: clients-spin 0.7s linear infinite;
+}
+
+@keyframes clients-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clients-loading-spinner {
+    animation-duration: 2s;
+  }
+}
+
+/* --------------------------------------------------------------------------
    Estado vazio
    -------------------------------------------------------------------------- */
 
@@ -320,6 +356,11 @@
   background: #f1f5f9;
   color: #475569;
   box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.clients-empty-icon.is-error {
+  background: var(--red-soft);
+  color: var(--red);
 }
 
 .clients-empty h3 {

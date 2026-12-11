@@ -283,6 +283,47 @@ svg {
   transform: translateX(2px);
 }
 
+/* --------------------------------------------------------------------------
+   Ações de linha (compartilhado entre tabelas)
+   -------------------------------------------------------------------------- */
+
+.row-actions {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.row-action {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: #475569;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.row-action:hover {
+  background: var(--primary-soft);
+  border-color: #c7d2fe;
+  color: var(--primary);
+}
+
+.row-action.is-danger:hover {
+  background: var(--red-soft);
+  border-color: #fecaca;
+  color: var(--red);
+}
+
+.row-action:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
 @media (max-width: 640px) {
   .page-header {
     margin-bottom: 22px;

@@ -29,6 +29,49 @@ export function formatCurrency(value) {
   return currencyFormatter.format(value)
 }
 
+/**
+ * Máscara de preço enquanto o usuário digita.
+ *
+ * A digitação é interpretada como centavos: "1" → "0,01"; "123456" →
+ * "1.234,56". Assim o campo sempre mostra duas casas decimais e o valor
+ * nunca perde precisão. Retorna string vazia quando não há dígitos.
+ */
+export function maskCurrencyInput(value) {
+  const digits = String(value ?? '')
+    .replace(/\D/g, '')
+    .slice(0, 9) // até R$ 9.999.999,99
+
+  if (!digits) {
+    return ''
+  }
+
+  return (Number(digits) / 100).toLocaleString('pt-BR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+}
+
+/** Centavos (inteiro) → texto editável "1.234,56". */
+export function formatCentsForInput(cents) {
+  if (cents === null || cents === undefined || cents === '') {
+    return ''
+  }
+
+  return (Number(cents) / 100).toLocaleString('pt-BR', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+}
+
+/**
+ * Texto mascarado → centavos inteiros.
+ * "1.234,56" → 123456. Texto vazio → 0.
+ */
+export function parseCurrencyToCents(value) {
+  const digits = String(value ?? '').replace(/\D/g, '')
+  return digits ? Number(digits) : 0
+}
+
 export function formatNumber(value) {
   return numberFormatter.format(value)
 }

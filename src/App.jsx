@@ -1,5 +1,5 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
-import { IconBox, IconFileText, IconSettings } from './components/Icons'
+import { IconFileText, IconSettings } from './components/Icons'
 import RequireAuth from './components/RequireAuth'
 import { AuthProvider } from './context/AuthProvider'
 import AppLayout from './layouts/AppLayout'
@@ -7,6 +7,7 @@ import Clients from './pages/Clients'
 import Dashboard from './pages/Dashboard'
 import Login from './pages/Login'
 import PlaceholderPage, { NotFoundPage } from './pages/PlaceholderPage'
+import Products from './pages/Products'
 
 /**
  * Mapa de rotas da aplicação.
@@ -29,16 +30,7 @@ export default function App() {
 
               <Route path="clientes" element={<Clients />} />
 
-              <Route
-                path="produtos"
-                element={
-                  <PlaceholderPage
-                    title="Produtos e serviços"
-                    description="Catálogo de itens, preços, categorias e situação."
-                    icon={IconBox}
-                  />
-                }
-              />
+              <Route path="produtos" element={<Products />} />
 
               <Route
                 path="orcamentos"

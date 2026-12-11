@@ -6,6 +6,7 @@ import {
   maskDocument,
   maskPhone,
 } from '../lib/format'
+import './FormModal.css'
 import './ClientFormModal.css'
 
 const EMPTY_FORM = {
@@ -196,8 +197,8 @@ export default function ClientFormModal({ client, clients, onClose, onSave }) {
   return (
     <dialog
       ref={dialogRef}
-      className="client-modal"
-      aria-labelledby="client-modal-title"
+      className="modal"
+      aria-labelledby="modal-title"
       onCancel={(event) => {
         event.preventDefault()
         onClose()
@@ -208,16 +209,16 @@ export default function ClientFormModal({ client, clients, onClose, onSave }) {
         }
       }}
     >
-      <form className="client-form" onSubmit={handleSubmit} noValidate>
-        <header className="client-modal-head">
+      <form className="modal-form" onSubmit={handleSubmit} noValidate>
+        <header className="modal-head">
           <div>
-            <p className="client-modal-eyebrow">
+            <p className="modal-eyebrow">
               {isEditing ? 'Edição' : 'Cadastro'}
             </p>
-            <h2 className="client-modal-title" id="client-modal-title">
+            <h2 className="modal-title" id="modal-title">
               {isEditing ? 'Editar cliente' : 'Novo cliente'}
             </h2>
-            <p className="client-modal-subtitle">
+            <p className="modal-subtitle">
               {isEditing
                 ? 'Atualize os dados do cliente selecionado.'
                 : 'Preencha os dados para incluir um novo cliente.'}
@@ -226,7 +227,7 @@ export default function ClientFormModal({ client, clients, onClose, onSave }) {
 
           <button
             type="button"
-            className="client-modal-close"
+            className="modal-close"
             onClick={onClose}
             aria-label="Fechar formulário"
           >
@@ -234,8 +235,8 @@ export default function ClientFormModal({ client, clients, onClose, onSave }) {
           </button>
         </header>
 
-        <div className="client-form-body">
-          <div className="client-form-grid">
+        <div className="modal-body">
+          <div className="form-grid">
             <div className={`field field-name${errors.name ? ' has-error' : ''}`}>
               <label htmlFor="client-name">
                 Nome / Razão social
@@ -383,13 +384,13 @@ export default function ClientFormModal({ client, clients, onClose, onSave }) {
           </div>
 
           {submitError && (
-            <p className="client-form-error" role="alert">
+            <p className="form-error" role="alert">
               {submitError}
             </p>
           )}
         </div>
 
-        <footer className="client-modal-foot">
+        <footer className="modal-foot">
           <button type="button" className="btn btn-secondary" onClick={onClose}>
             Cancelar
           </button>

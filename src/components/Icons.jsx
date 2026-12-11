@@ -237,3 +237,12 @@ export function IconLogout(props) {
     </Icon>
   )
 }
+
+export function IconPower(props) {
+  return (
+    <Icon {...props}>
+      <path d="M12 2v10" />
+      <path d="M18.36 6.64a9 9 0 1 1-12.73 0" />
+    </Icon>
+  )
+}

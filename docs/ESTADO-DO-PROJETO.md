@@ -1,10 +1,10 @@
 # Estado do Projeto — OrçaPro
 
-**Última atualização:** 10/12/2026
+**Última atualização:** 11/12/2026
 **Repositório:** https://github.com/DVBEDIN/sistema-orcamentos
 **Branch principal:** `main`
 **Situação do Git:** sincronizado com `origin/main`
-**Último commit:** `8b3b1a4 feat: integra supabase, autenticacao e clientes`
+**Último commit:** `33cc31c feat: adiciona produtos e servicos com supabase`
 
 ---
 
@@ -92,8 +92,10 @@ sistema-orcamentos/
 │   └── check-supabase.mjs
 ├── supabase/
 │   ├── migrations/
-│   │   └── 20261210120000_create_clients.sql
-│   └── verify-clients.sql
+│   │   ├── 20261210120000_create_clients.sql
+│   │   └── 20261211120000_create_products.sql
+│   ├── verify-clients.sql
+│   └── verify-products.sql
 └── src/
     ├── App.jsx
     ├── main.jsx
@@ -105,7 +107,10 @@ sistema-orcamentos/
     │   ├── ClientFormModal.css
     │   ├── ConfirmDialog.jsx
     │   ├── ConfirmDialog.css
+    │   ├── FormModal.css
     │   ├── Icons.jsx
+    │   ├── ProductFormModal.jsx
+    │   ├── ProductFormModal.css
     │   ├── RequireAuth.jsx
     │   ├── Sidebar.jsx
     │   ├── StatCard.jsx
@@ -131,9 +136,12 @@ sistema-orcamentos/
     │   ├── Login.jsx
     │   ├── Login.css
     │   ├── PlaceholderPage.jsx
-    │   └── PlaceholderPage.css
+    │   ├── PlaceholderPage.css
+    │   ├── Products.jsx
+    │   └── Products.css
     └── services/
-        └── clients.js
+        ├── clients.js
+        └── products.js
 ```
 
 ### Responsabilidade dos principais arquivos
@@ -154,14 +162,18 @@ sistema-orcamentos/
 | `src/components/StatCard.jsx` | Cartão reutilizável de indicador |
 | `src/components/StatusBadge.jsx` | Selo de status de orçamento |
 | `src/components/ClientFormModal.jsx` | Modal de cadastro/edição de cliente, com salvamento assíncrono |
+| `src/components/ProductFormModal.jsx` | Modal de cadastro/edição de produto ou serviço |
+| `src/components/FormModal.css` | Base visual compartilhada dos modais de formulário |
 | `src/components/ConfirmDialog.jsx` | Modal de confirmação reutilizável, com ação assíncrona |
 | `src/components/Icons.jsx` | Ícones SVG internos, sem biblioteca externa |
 | `src/data/dashboard.js` | Dados fictícios do dashboard |
-| `src/lib/format.js` | Formatação de moeda, data, documento, telefone, máscaras e datas ISO |
+| `src/lib/format.js` | Formatação de moeda, data, documento, telefone, máscaras, moeda em centavos e datas ISO |
 | `src/lib/supabase.js` | Instância única do cliente Supabase |
 | `src/services/clients.js` | CRUD de clientes no banco e conversão de formatos |
+| `src/services/products.js` | CRUD de produtos/serviços, ativação e conversão de formatos |
 | `src/pages/Dashboard.jsx` | Indicadores, gráficos e tabela de orçamentos recentes |
 | `src/pages/Clients.jsx` | Listagem, busca, criação, edição e exclusão de clientes |
+| `src/pages/Products.jsx` | Catálogo com busca, filtros, criação, edição, ativação e exclusão |
 | `src/pages/Login.jsx` | Entrar e criar conta |
 | `src/pages/PlaceholderPage.jsx` | Telas em construção e página 404 |
 
@@ -186,7 +198,7 @@ sistema-orcamentos/
 | `/login` | Pública (entrar e criar conta) |
 | `/` | Dashboard implementado (protegido) |
 | `/clientes` | Implementado com persistência no Supabase (listar, buscar, criar, editar e excluir) |
-| `/produtos` | Placeholder “em construção” |
+| `/produtos` | Implementado com persistência no Supabase (listar, buscar, filtrar, criar, editar, ativar/desativar e excluir) |
 | `/orcamentos` | Placeholder “em construção” |
 | `/configuracoes` | Placeholder “em construção” |
 | `*` | Página 404 (protegida) |
@@ -231,7 +243,39 @@ sistema-orcamentos/
   - abaixo de 640 px: oculta “Documento” e “Cidade/UF”;
   - abaixo de 480 px: oculta “Telefone”.
 
-### 5.5 Formulário de cliente
+### 5.5 Produtos e serviços
+
+- Catálogo carregado do Supabase: cada conta vê apenas os próprios itens.
+- Estado de carregamento, estado de erro com “Tentar novamente” e estados vazios distintos.
+- Busca por nome, categoria ou descrição.
+- Filtro por tipo: todos, produtos ou serviços.
+- Filtro por situação em abas com contadores: todos, ativos e inativos.
+- Cadastro e edição em modal, com salvamento assíncrono.
+- Preço digitado com máscara de moeda (`1250` → `12,50`) e exibido como `R$ 12,50`.
+- Preço armazenado em centavos no banco, sem erro de ponto flutuante.
+- Ativação/desativação rápida por botão na linha, com atualização parcial.
+- Exclusão com `ConfirmDialog`.
+- Nome único por conta, ignorando maiúsculas/minúsculas e espaços.
+- Categoria e unidade com sugestões; a unidade aceita valor personalizado.
+- Erros do servidor exibidos no modal ou diálogo, sem perder o que foi digitado.
+- Mensagem de sucesso/erro na lista, com desaparecimento automático após 4 segundos.
+- Novo item entra no topo; os filtros são limpos para ele ficar visível.
+- Alterações persistem após recarregar.
+- Layout responsivo: oculta cadastro, categoria, tipo e unidade conforme a largura.
+
+Campos do item:
+
+| Campo | Obrigatório | Regra atual |
+|---|---|---|
+| Nome | Sim | 3 a 120 caracteres; único por conta (ignora caixa e espaços) |
+| Tipo | Sim | Produto ou serviço |
+| Preço unitário | Sim | Maior que zero; até R$ 9.999.999,99; máscara com centavos |
+| Unidade | Sim | 1 a 10 caracteres (`un`, `m²`, `kg`, `h`…) |
+| Categoria | Não | Até 60 caracteres; sugestões a partir dos itens existentes |
+| Descrição | Não | Até 500 caracteres |
+| Situação | Sim | Ativo por padrão; inativos continuam no cadastro |
+
+### 5.6 Formulário de cliente
 
 Campos:
 
@@ -247,7 +291,7 @@ Campos:
 
 O formulário usa o elemento nativo `<dialog>` com `showModal()`, que fornece foco preso, fundo escuro e fechamento com `Esc`. Ao trocar PF/PJ, o documento é limpo.
 
-### 5.6 Formatação e dados
+### 5.7 Formatação e dados
 
 - Valores monetários com `Intl.NumberFormat` em BRL.
 - Datas em `pt-BR`.
@@ -262,10 +306,13 @@ O formulário usa o elemento nativo `<dialog>` com `showModal()`, que fornece fo
   - `formatPhone`
   - `maskDocument`
   - `maskPhone`
+  - `maskCurrencyInput`
+  - `formatCentsForInput`
+  - `parseCurrencyToCents`
   - `toLocalIsoDate`
   - `getTodayIsoDate`
 
-### 5.7 Acessibilidade
+### 5.8 Acessibilidade
 
 - Skip link.
 - `aria-label` em botões e busca.
@@ -278,7 +325,7 @@ O formulário usa o elemento nativo `<dialog>` com `showModal()`, que fornece fo
 - Respeito a `prefers-reduced-motion`.
 - Sidebar fechada no mobile removida da árvore de acessibilidade com `visibility: hidden`.
 
-### 5.8 Autenticação e segurança
+### 5.9 Autenticação e segurança
 
 - Supabase Auth com e-mail e senha.
 - Cadastro, login e logout.
@@ -318,11 +365,36 @@ A interface usa camelCase e strings vazias; `src/services/clients.js` converte p
 
 Também disponível: `supabase/verify-clients.sql`, com consultas para conferir RLS, políticas, privilégios e constraints.
 
+### Dados de produtos e serviços
+
+Tabela `public.products` no Supabase, criada por `supabase/migrations/20261211120000_create_products.sql`.
+
+Colunas principais:
+
+- `id` (uuid);
+- `user_id` (uuid, dono do registro, default `auth.uid()`);
+- `name`, `kind` (`product` ou `service`), `description`, `category`, `unit`;
+- `price_cents` (integer, preço em centavos);
+- `is_active` (boolean, padrão `true`);
+- `created_at`, `updated_at` (timestamptz; `updated_at` mantido por trigger).
+
+Regras no banco:
+
+- preço obrigatório, maior que zero, até R$ 9.999.999,99;
+- nome único por conta com índice funcional em `lower(btrim(name))`;
+- constraints de tamanho de nome, tipo, descrição, categoria e unidade;
+- RLS habilitada com quatro políticas (select, insert, update, delete) por usuário;
+- `grant` explícito apenas para o papel `authenticated`.
+
+A interface usa camelCase e strings vazias; `src/services/products.js` converte para snake_case, `NULL` e centavos. Para exibir, `formatCurrency(priceCents / 100)`.
+
+Também disponível: `supabase/verify-products.sql`, com consultas para conferir RLS, políticas, privilégios, constraints e índices.
+
 ### Limitações conhecidas
 
-- **Produtos, Orçamentos e Configurações** continuam placeholders e sem persistência.
+- **Orçamentos e Configurações** continuam placeholders e sem persistência.
 - **Dashboard usa dados fictícios** e não reflete os clientes/orçamentos reais.
-- **Busca de clientes é feita no navegador**: a lista inteira é carregada; sem paginação.
+- **Busca de clientes e de produtos é feita no navegador**: a lista inteira é carregada; sem paginação.
 - **Busca global da topbar e notificações são apenas visuais.**
 - **Geração de PDF ainda não existe.**
 - **Publicação e domínio ainda não configurados.**
@@ -330,6 +402,8 @@ Também disponível: `supabase/verify-clients.sql`, com consultas para conferir 
 - **Sem README específico do projeto** (o README atual ainda é o do template Vite).
 - A validação de CPF/CNPJ verifica apenas quantidade de dígitos; não valida os dígitos verificadores.
 - A exclusão é física; quando existirem orçamentos, será preciso decidir entre inativar o cliente ou restringir a exclusão.
+- Produtos e serviços podem ser desativados, mas a exclusão também é física; orçamentos futuros deverão guardar uma cópia do nome/preço ou restringir a exclusão.
+- A unidade de medida é texto livre com sugestões; não há tabela de unidades nem conversão entre elas.
 - A confirmação de e-mail está desligada em desenvolvimento; reativar em produção com SMTP configurado.
 - Sessão expirada durante uma ação mostra mensagem genérica; não há tratamento dedicado de reautenticação.
 - O bundle passa de 500 kB (aviso do Vite) por causa do `supabase-js`; candidato a code splitting.
@@ -339,6 +413,7 @@ Também disponível: `supabase/verify-clients.sql`, com consultas para conferir 
 ## 7. Commits realizados
 
 ```text
+33cc31c feat: adiciona produtos e servicos com supabase
 8b3b1a4 feat: integra supabase, autenticacao e clientes
 880bbc8 feat: adiciona exclusao de clientes com confirmacao
 a8a88d9 feat: adiciona cadastro e edicao de clientes
@@ -370,6 +445,11 @@ Todos estão em `origin/main`.
 16. **Validação dupla**: interface para experiência e constraints/unique no Postgres para integridade.
 17. **Contexto separado em três arquivos** (contexto, provider e hook) para preservar o Fast Refresh.
 18. **Mutação pessimista**: a tela só muda depois da confirmação do banco; erros ficam no modal/diálogo.
+19. **Preço em centavos** (`price_cents`, inteiro) para evitar erro de ponto flutuante em somas de orçamento; a conversão para reais ocorre só na interface.
+20. **Nome único por conta** com índice funcional em `lower(btrim(name))`, bloqueando duplicidade mesmo com variações de caixa/espaços.
+21. **Tipo do item** (`product`/`service`) e situação ativa/inativa para filtrar o catálogo sem excluir histórico.
+22. **Base visual compartilhada** em `FormModal.css`, reutilizada pelos modais de Clientes e Produtos (e futuramente Orçamentos).
+23. **Ativação com atualização parcial**: o botão da linha envia apenas `is_active`, sem reenviar o formulário inteiro.
 
 ---
 
@@ -380,13 +460,15 @@ Todos estão em `origin/main`.
 > próximos módulos seguem o padrão já validado em Clientes: tabela com RLS,
 > camada de serviço e tela com carregamento/erro/estado vazio.
 
-### Etapa 4 — Produtos e serviços
+### Etapa 4 — Produtos e serviços (concluída)
 
-- Criar tabela `products` no Supabase com RLS por usuário.
-- Preço em centavos (inteiro) para evitar erro de ponto flutuante.
-- Descrição, categoria, unidade e situação ativo/inativo.
-- Tela com busca e filtro de situação.
-- Camada de serviço e tratamento de carregamento/erro seguindo o padrão de Clientes.
+- Tabela `products` criada no Supabase com RLS por usuário.
+- Preço em centavos, nome único por conta e regra de preço maior que zero.
+- Tipos produto/serviço, categoria, unidade, descrição e situação ativa/inativa.
+- Tela com busca, filtro de tipo, abas de situação e contadores.
+- Cadastro, edição, ativação/desativação e exclusão persistindo no banco.
+- Base de modal compartilhada entre Clientes e Produtos.
+- Validação com lint, build e navegador concluída.
 
 ### Etapa 5 — Orçamentos
 
@@ -443,8 +525,8 @@ em C:\Users\DBedin\sistema-orcamentos.
 Leia o arquivo docs/ESTADO-DO-PROJETO.md e o código atual do projeto.
 O repositório está em https://github.com/DVBEDIN/sistema-orcamentos.
 
-Vamos continuar na etapa 4: módulo de Produtos e Serviços, com tabela
-no Supabase, RLS por usuário e CRUD seguindo o padrão de Clientes.
+Vamos continuar na etapa 5: módulo de Orçamentos, com seleção de cliente,
+itens do catálogo, quantidades, preços e status.
 
 Mantenha o acompanhamento passo a passo, explique os conceitos de React
 envolvidos e não avance sem validar o funcionamento comigo.

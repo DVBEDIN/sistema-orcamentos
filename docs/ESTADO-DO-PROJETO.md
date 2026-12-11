@@ -4,7 +4,7 @@
 **Repositório:** https://github.com/DVBEDIN/sistema-orcamentos
 **Branch principal:** `main`
 **Situação do Git:** sincronizado com `origin/main`
-**Último commit:** `feat: adiciona exclusao de clientes com confirmacao`
+**Último commit:** `880bbc8 feat: adiciona exclusao de clientes com confirmacao`
 
 ---
 
@@ -284,6 +284,7 @@ Campos:
 ## 7. Commits realizados
 
 ```text
+880bbc8 feat: adiciona exclusao de clientes com confirmacao
 a8a88d9 feat: adiciona cadastro e edicao de clientes
 fdac912 feat: adiciona listagem e busca de clientes
 bd34cf4 feat: cria dashboard administrativo inicial

@@ -218,4 +218,30 @@ export function getTodayIsoDate() {
   return toLocalIsoDate(new Date())
 }
 
+/**
+ * Soma dias a uma data "AAAA-MM-DD" e devolve outra no mesmo formato.
+ * Constrói a data com ano/mês/dia locais para não depender de UTC.
+ */
+export function addDaysToIsoDate(isoDate, days) {
+  if (!isoDate) {
+    return ''
+  }
+
+  const [year, month, day] = String(isoDate).split('-').map(Number)
+
+  if (!year || !month || !day) {
+    return ''
+  }
+
+  const date = new Date(year, month - 1, day)
+
+  if (Number.isNaN(date.getTime())) {
+    return ''
+  }
+
+  date.setDate(date.getDate() + (Number(days) || 0))
+
+  return toLocalIsoDate(date)
+}
+
 

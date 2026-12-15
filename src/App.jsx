@@ -1,13 +1,14 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
-import { IconFileText, IconSettings } from './components/Icons'
 import RequireAuth from './components/RequireAuth'
 import { AuthProvider } from './context/AuthProvider'
 import AppLayout from './layouts/AppLayout'
+import Budgets from './pages/Budgets'
 import Clients from './pages/Clients'
 import Dashboard from './pages/Dashboard'
 import Login from './pages/Login'
-import PlaceholderPage, { NotFoundPage } from './pages/PlaceholderPage'
+import { NotFoundPage } from './pages/PlaceholderPage'
 import Products from './pages/Products'
+import Settings from './pages/Settings'
 
 /**
  * Mapa de rotas da aplicação.
@@ -32,27 +33,9 @@ export default function App() {
 
               <Route path="produtos" element={<Products />} />
 
-              <Route
-                path="orcamentos"
-                element={
-                  <PlaceholderPage
-                    title="Orçamentos"
-                    description="Criação, histórico e controle de status dos orçamentos."
-                    icon={IconFileText}
-                  />
-                }
-              />
+              <Route path="orcamentos" element={<Budgets />} />
 
-              <Route
-                path="configuracoes"
-                element={
-                  <PlaceholderPage
-                    title="Configurações"
-                    description="Dados da empresa, logotipo e preferências de apresentação."
-                    icon={IconSettings}
-                  />
-                }
-              />
+              <Route path="configuracoes" element={<Settings />} />
 
               <Route path="*" element={<NotFoundPage />} />
             </Route>

@@ -183,6 +183,10 @@
   transform: scaleX(1.05);
 }
 
+.bar.is-empty {
+  min-height: 0;
+}
+
 .bar-label {
   color: var(--muted);
   font-size: 11.5px;
@@ -440,6 +444,72 @@
 .is-neutral {
   color: #475569;
   background: #f1f5f9;
+}
+
+/* --------------------------------------------------------------------------
+   Carregamento, erro e estado vazio
+   -------------------------------------------------------------------------- */
+
+.dashboard-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 56px 24px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.dashboard-state h2 {
+  color: var(--ink);
+  font-size: 17px;
+}
+
+.dashboard-state p {
+  max-width: 460px;
+  line-height: 1.6;
+}
+
+.dashboard-state .btn {
+  margin-top: 8px;
+}
+
+.dashboard-state-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: #f1f5f9;
+  color: #475569;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.dashboard-state-icon.is-error {
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.dashboard-spinner {
+  width: 30px;
+  height: 30px;
+  border: 3px solid #e2e8f0;
+  border-top-color: var(--primary);
+  border-radius: 999px;
+  animation: dashboard-spin 0.7s linear infinite;
+}
+
+@keyframes dashboard-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-spinner {
+    animation-duration: 2s;
+  }
 }
 
 /* --------------------------------------------------------------------------

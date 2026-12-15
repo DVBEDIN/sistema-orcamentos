@@ -4,13 +4,22 @@ const statusConfig = {
   recusado: { label: 'Recusado', className: 'is-rejected' },
 }
 
+// O banco guarda os status em inglês; os nomes em português continuam
+// aceitos por compatibilidade. Os dois formatos usam a mesma configuração visual.
+const statusAliases = {
+  approved: 'aprovado',
+  pending: 'pendente',
+  rejected: 'recusado',
+}
+
 /**
  * Selo visual de status do orçamento.
- * Recebe o status "cru" do dado (aprovado, pendente, recusado) e resolve
- * o texto e a cor correspondentes.
+ * Aceita `pending`/`approved`/`rejected` (banco) e também
+ * `pendente`/`aprovado`/`recusado` por compatibilidade.
  */
 export default function StatusBadge({ status }) {
-  const config = statusConfig[status] ?? {
+  const key = statusAliases[status] ?? status
+  const config = statusConfig[key] ?? {
     label: status,
     className: 'is-neutral',
   }

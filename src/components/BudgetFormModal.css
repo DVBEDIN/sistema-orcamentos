@@ -1,0 +1,384 @@
+/* ==========================================================================
+   Formulário de orçamento
+   ========================================================================== */
+
+.modal.budget-modal {
+  width: min(960px, calc(100vw - 32px));
+}
+
+/* --------------------------------------------------------------------------
+   Posicionamento dos campos no grid de 6 colunas
+   -------------------------------------------------------------------------- */
+
+@media (min-width: 601px) {
+  .field-budget-client {
+    grid-column: span 3;
+  }
+
+  .field-budget-status {
+    grid-column: span 1;
+  }
+
+  .field-budget-issue {
+    grid-column: span 1;
+  }
+
+  .field-budget-valid {
+    grid-column: span 1;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Carregamento e erro das opções
+   -------------------------------------------------------------------------- */
+
+.budget-modal-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 40px 16px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.budget-modal-spinner {
+  width: 28px;
+  height: 28px;
+  border: 3px solid #e2e8f0;
+  border-top-color: var(--primary);
+  border-radius: 999px;
+  animation: budget-modal-spin 0.7s linear infinite;
+}
+
+@keyframes budget-modal-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.budget-modal-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 36px 16px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.budget-modal-error-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.budget-modal-error .btn {
+  margin-top: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .budget-modal-spinner {
+    animation-duration: 2s;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Itens
+   -------------------------------------------------------------------------- */
+
+.budget-items-section {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.budget-items-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.budget-items-title {
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+.budget-items-subtitle {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.budget-add-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.budget-add-item select {
+  height: 38px;
+  min-width: 240px;
+  max-width: 100%;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  outline: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.budget-add-item select:focus {
+  border-color: #818cf8;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+}
+
+.budget-add-item .btn {
+  height: 38px;
+  padding: 0 12px;
+  font-size: 12.5px;
+}
+
+.budget-add-item .btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.budget-items-hint {
+  margin-bottom: 12px;
+  color: var(--amber);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.budget-items-empty {
+  padding: 20px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+  background: #f8fafc;
+  color: var(--muted);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+.budget-items-empty.has-error {
+  border-color: #fecaca;
+  background: var(--red-soft);
+  color: #b91c1c;
+}
+
+.budget-items-scroll {
+  overflow-x: auto;
+}
+
+.budget-items-table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+}
+
+.budget-items-table thead th {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  background: #f8fafc;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.budget-items-table tbody td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12.5px;
+  vertical-align: top;
+}
+
+.budget-items-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.budget-qty-col {
+  width: 110px;
+}
+
+.budget-price-col {
+  width: 110px;
+  color: var(--muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.budget-line-col {
+  width: 120px;
+  color: var(--ink);
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.budget-remove-col {
+  width: 44px;
+  text-align: right;
+}
+
+.budget-item-name {
+  display: block;
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.budget-item-unit {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.budget-qty-input {
+  width: 100%;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  outline: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12.5px;
+  text-align: right;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.budget-qty-input:focus {
+  border-color: #818cf8;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.12);
+}
+
+.budget-qty-input.has-error {
+  border-color: #fca5a5;
+}
+
+/* --------------------------------------------------------------------------
+   Desconto e totais
+   -------------------------------------------------------------------------- */
+
+.budget-summary {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.budget-summary-fields {
+  display: grid;
+  flex: 1 1 420px;
+  grid-template-columns: repeat(2, minmax(180px, 1fr));
+  gap: 14px;
+}
+
+.budget-totals {
+  flex: 0 1 300px;
+  min-width: 240px;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #f8fafc;
+}
+
+.budget-total-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.budget-total-row dd {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-total-row.is-total {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-strong);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.budget-total-row.is-total dd {
+  color: var(--primary-strong);
+  font-size: 16px;
+}
+
+.budget-notes {
+  margin-top: 18px;
+}
+
+/* --------------------------------------------------------------------------
+   Responsivo
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 700px) {
+  .budget-add-item {
+    width: 100%;
+  }
+
+  .budget-add-item select {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+
+  .budget-summary {
+    flex-direction: column;
+  }
+
+  .budget-summary-fields,
+  .budget-totals {
+    width: 100%;
+    flex-basis: auto;
+  }
+}
+
+@media (max-width: 600px) {
+  .budget-items-table {
+    min-width: 480px;
+  }
+}
+
+@media (max-width: 520px) {
+  .budget-summary-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

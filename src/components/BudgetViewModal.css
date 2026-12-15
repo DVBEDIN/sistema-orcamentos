@@ -1,0 +1,441 @@
+/* ==========================================================================
+   Visualização do orçamento (tela) + documento para impressão
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Moldura do modal
+   -------------------------------------------------------------------------- */
+
+.modal.budget-view-modal {
+  width: min(920px, calc(100vw - 32px));
+}
+
+.budget-view {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 32px);
+}
+
+.budget-view-body {
+  background: #f8fafc;
+}
+
+.budget-view-foot {
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.budget-view-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* --------------------------------------------------------------------------
+   Documento
+   -------------------------------------------------------------------------- */
+
+.budget-doc {
+  padding: 30px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.budget-doc-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 20px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.budget-doc-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.budget-doc-mark {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--primary);
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.budget-doc-logo {
+  display: block;
+  max-width: 150px;
+  max-height: 56px;
+  object-fit: contain;
+  object-position: left center;
+}
+
+.budget-doc-brand-name {
+  display: block;
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.budget-doc-brand-tag {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.budget-doc-heading {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  text-align: right;
+}
+
+.budget-doc-eyebrow {
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.budget-doc-number {
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-doc-heading .status-badge {
+  margin-top: 4px;
+}
+
+/* --------------------------------------------------------------------------
+   Informações do cabeçalho
+   -------------------------------------------------------------------------- */
+
+.budget-doc-info {
+  display: grid;
+  grid-template-columns: 1.7fr 1fr 1fr;
+  gap: 18px;
+  margin: 0;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.budget-doc-info dt {
+  margin-bottom: 3px;
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.budget-doc-info dd {
+  margin: 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.budget-doc-info-client dd {
+  font-size: 14px;
+}
+
+/* --------------------------------------------------------------------------
+   Itens
+   -------------------------------------------------------------------------- */
+
+.budget-doc-items-wrap {
+  padding-top: 18px;
+}
+
+.budget-doc-items {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.budget-doc-items thead th {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--ink);
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.budget-doc-items tbody td {
+  padding: 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12.5px;
+  vertical-align: top;
+}
+
+.budget-doc-items tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.budget-doc-col-name {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.budget-doc-col-qty,
+.budget-doc-col-unit {
+  width: 70px;
+  white-space: nowrap;
+}
+
+.budget-doc-col-money {
+  width: 130px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.budget-doc-col-money.is-strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   Observações e totais
+   -------------------------------------------------------------------------- */
+
+.budget-doc-bottom {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 32px;
+  padding-top: 20px;
+}
+
+.budget-doc-notes {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.budget-doc-notes h3 {
+  margin-bottom: 5px;
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.budget-doc-notes p {
+  margin: 0;
+  max-width: 52ch;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.budget-doc-totals {
+  flex: 0 0 280px;
+  margin: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #f8fafc;
+}
+
+.budget-doc-total-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 3px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.budget-doc-total-row dd {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.budget-doc-total-row.is-total {
+  margin-top: 6px;
+  padding-top: 9px;
+  border-top: 1px solid var(--border-strong);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.budget-doc-total-row.is-total dd {
+  color: var(--primary-strong);
+  font-size: 16px;
+}
+
+.budget-doc-footnote {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 24px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  color: var(--subtle);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.budget-doc-contact {
+  color: var(--muted);
+}
+
+/* --------------------------------------------------------------------------
+   Responsivo na tela
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 700px) {
+  .budget-doc {
+    padding: 22px 18px;
+  }
+
+  .budget-doc-head {
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .budget-doc-heading {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .budget-doc-info {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .budget-doc-bottom {
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .budget-doc-totals {
+    width: 100%;
+    flex-basis: auto;
+  }
+}
+
+@media (max-width: 600px) {
+  .budget-view-foot {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .budget-view-actions {
+    flex-direction: column-reverse;
+  }
+
+  .budget-view-actions .btn,
+  .budget-view-foot > .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Impressão
+   -------------------------------------------------------------------------- */
+
+@page {
+  size: A4;
+  margin: 14mm;
+}
+
+/* Na tela, a cópia de impressão fica fora do fluxo e invisível. */
+.budget-print-root {
+  display: none;
+}
+
+@media print {
+  body {
+    background: #ffffff;
+  }
+
+  /* Esconde a aplicação inteira; mantém apenas o documento do orçamento. */
+  body > *:not(.budget-print-root) {
+    display: none !important;
+  }
+
+  .budget-view-modal {
+    display: none !important;
+  }
+
+  .budget-print-root {
+    display: block !important;
+    background: #ffffff;
+    color: #0f172a;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .budget-print-root .budget-doc {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    font-size: 11pt;
+    line-height: 1.45;
+  }
+
+  .budget-print-root .budget-doc-items tbody td {
+    padding: 7px 8px;
+    font-size: 10.5pt;
+  }
+
+  .budget-print-root .budget-doc-items thead th {
+    font-size: 8.5pt;
+  }
+
+  .budget-print-root .budget-doc-info dd {
+    font-size: 11pt;
+  }
+
+  .budget-print-root .budget-doc-number {
+    font-size: 16pt;
+  }
+
+  /* Evita cortar o cabeçalho, os totais e linhas no meio entre páginas. */
+  .budget-print-root .budget-doc-head,
+  .budget-print-root .budget-doc-info,
+  .budget-print-root .budget-doc-bottom,
+  .budget-print-root .budget-doc-footnote {
+    break-inside: avoid;
+  }
+
+  .budget-print-root .budget-doc-items tr {
+    break-inside: avoid;
+  }
+
+  /* Repete o cabeçalho da tabela quando os itens passam para outra página. */
+  .budget-print-root .budget-doc-items thead {
+    display: table-header-group;
+  }
+}

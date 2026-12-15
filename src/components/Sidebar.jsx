@@ -33,7 +33,7 @@ const navigation = [
   {
     section: 'Operação',
     items: [
-      { to: '/orcamentos', label: 'Orçamentos', icon: IconFileText, badge: '23' },
+      { to: '/orcamentos', label: 'Orçamentos', icon: IconFileText },
     ],
   },
   {

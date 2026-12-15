@@ -1,0 +1,4 @@
+# Cloudflare Pages: qualquer rota da SPA entrega o index.html.
+# Sem esta regra, acessar /clientes diretamente ou recarregar a pagina
+# em uma rota interna pode retornar 404 no deploy estatico.
+/* /index.html 200

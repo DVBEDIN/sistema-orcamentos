@@ -1,10 +1,10 @@
 # Estado do Projeto — OrçaPro
 
-**Última atualização:** 11/12/2026
+**Última atualização:** 14/12/2026
 **Repositório:** https://github.com/DVBEDIN/sistema-orcamentos
 **Branch principal:** `main`
-**Situação do Git:** sincronizado com `origin/main`
-**Último commit:** `33cc31c feat: adiciona produtos e servicos com supabase`
+**Situação do Git:** Etapas 5, 6 e 7 commitadas e enviadas para `origin/main`
+**Último commit de código:** `e795f8c feat: adiciona orcamentos, configuracoes e dashboard real`
 
 ---
 
@@ -93,8 +93,13 @@ sistema-orcamentos/
 ├── supabase/
 │   ├── migrations/
 │   │   ├── 20261210120000_create_clients.sql
-│   │   └── 20261211120000_create_products.sql
+│   │   ├── 20261211120000_create_products.sql
+│   │   ├── 20261214120000_create_budgets.sql
+│   │   ├── 20261214130000_save_budget_function.sql
+│   │   └── 20261214140000_create_company_settings.sql
+│   ├── verify-budgets.sql
 │   ├── verify-clients.sql
+│   ├── verify-company-settings.sql
 │   └── verify-products.sql
 └── src/
     ├── App.jsx
@@ -103,6 +108,11 @@ sistema-orcamentos/
     ├── components/
     │   ├── AuthLoading.jsx
     │   ├── AuthLoading.css
+    │   ├── BudgetDocument.jsx
+    │   ├── BudgetFormModal.jsx
+    │   ├── BudgetFormModal.css
+    │   ├── BudgetViewModal.jsx
+    │   ├── BudgetViewModal.css
     │   ├── ClientFormModal.jsx
     │   ├── ClientFormModal.css
     │   ├── ConfirmDialog.jsx
@@ -120,15 +130,17 @@ sistema-orcamentos/
     │   ├── auth-context.js
     │   ├── AuthProvider.jsx
     │   └── useAuth.js
-    ├── data/
-    │   └── dashboard.js
     ├── layouts/
     │   ├── AppLayout.jsx
     │   └── AppLayout.css
     ├── lib/
+    │   ├── budget.js
     │   ├── format.js
+    │   ├── image.js
     │   └── supabase.js
     ├── pages/
+    │   ├── Budgets.jsx
+    │   ├── Budgets.css
     │   ├── Clients.jsx
     │   ├── Clients.css
     │   ├── Dashboard.jsx
@@ -138,9 +150,14 @@ sistema-orcamentos/
     │   ├── PlaceholderPage.jsx
     │   ├── PlaceholderPage.css
     │   ├── Products.jsx
-    │   └── Products.css
+    │   ├── Products.css
+    │   ├── Settings.jsx
+    │   └── Settings.css
     └── services/
+        ├── budgets.js
         ├── clients.js
+        ├── companySettings.js
+        ├── dashboard.js
         └── products.js
 ```
 
@@ -165,15 +182,25 @@ sistema-orcamentos/
 | `src/components/ProductFormModal.jsx` | Modal de cadastro/edição de produto ou serviço |
 | `src/components/FormModal.css` | Base visual compartilhada dos modais de formulário |
 | `src/components/ConfirmDialog.jsx` | Modal de confirmação reutilizável, com ação assíncrona |
+| `src/components/BudgetFormModal.jsx` | Modal de criação/edição de orçamento, com itens, desconto e totais em tempo real |
+| `src/components/BudgetViewModal.jsx` | Visualização somente leitura do orçamento e botão de imprimir/salvar PDF |
+| `src/components/BudgetDocument.jsx` | Documento do orçamento (tela e impressão), sem estado nem acesso ao banco |
+| `src/components/BudgetViewModal.css` | Estilos da visualização e regras `@media print` |
 | `src/components/Icons.jsx` | Ícones SVG internos, sem biblioteca externa |
-| `src/data/dashboard.js` | Dados fictícios do dashboard |
+| `src/lib/budget.js` | Cálculos de linha, subtotal, desconto e total (espelham o banco) |
 | `src/lib/format.js` | Formatação de moeda, data, documento, telefone, máscaras, moeda em centavos e datas ISO |
+| `src/lib/image.js` | Redimensiona o logotipo no canvas e converte para data URL |
 | `src/lib/supabase.js` | Instância única do cliente Supabase |
+| `src/services/budgets.js` | CRUD de orçamentos, itens e status via `save_budget` e REST |
 | `src/services/clients.js` | CRUD de clientes no banco e conversão de formatos |
+| `src/services/companySettings.js` | Leitura e upsert das configurações da empresa (uma linha por conta) |
+| `src/services/dashboard.js` | Busca os orçamentos e agrega indicadores, série mensal, status e recentes |
 | `src/services/products.js` | CRUD de produtos/serviços, ativação e conversão de formatos |
-| `src/pages/Dashboard.jsx` | Indicadores, gráficos e tabela de orçamentos recentes |
+| `src/pages/Budgets.jsx` | Listagem, busca, filtros por status, ações de status e exclusão de orçamentos |
+| `src/pages/Dashboard.jsx` | Indicadores reais, gráficos e tabela de orçamentos recentes |
 | `src/pages/Clients.jsx` | Listagem, busca, criação, edição e exclusão de clientes |
 | `src/pages/Products.jsx` | Catálogo com busca, filtros, criação, edição, ativação e exclusão |
+| `src/pages/Settings.jsx` | Formulário de identidade, endereço, logotipo e preferências da empresa |
 | `src/pages/Login.jsx` | Entrar e criar conta |
 | `src/pages/PlaceholderPage.jsx` | Telas em construção e página 404 |
 
@@ -196,26 +223,29 @@ sistema-orcamentos/
 | Rota | Situação |
 |---|---|
 | `/login` | Pública (entrar e criar conta) |
-| `/` | Dashboard implementado (protegido) |
+| `/` | Dashboard implementado com dados reais dos orçamentos (protegido) |
 | `/clientes` | Implementado com persistência no Supabase (listar, buscar, criar, editar e excluir) |
 | `/produtos` | Implementado com persistência no Supabase (listar, buscar, filtrar, criar, editar, ativar/desativar e excluir) |
-| `/orcamentos` | Placeholder “em construção” |
-| `/configuracoes` | Placeholder “em construção” |
+| `/orcamentos` | Implementado com persistência no Supabase (listar, buscar, filtrar por status, criar, editar, visualizar, imprimir e excluir) |
+| `/configuracoes` | Implementado com persistência no Supabase (dados da empresa, logotipo e preferências) |
 | `*` | Página 404 (protegida) |
 
 > Todas as rotas, exceto `/login`, exigem sessão ativa.
 
 ### 5.3 Dashboard
 
-- Quatro indicadores fictícios:
-  - total de orçamentos: 96;
-  - valor total orçado: R$ 84.320,00;
-  - aprovados: 42;
-  - pendentes: 23.
-- Gráfico de barras com os últimos seis meses.
-- Gráfico de rosca com distribuição por status.
-- Tabela de orçamentos recentes.
-- Dados ainda são demonstrativos e não vêm do banco.
+- Dados reais calculados a partir dos orçamentos da conta no Supabase (`listBudgets` + agregação no navegador em `src/services/dashboard.js`).
+- Quatro indicadores:
+  - total de orçamentos, com o selo mostrando quantos foram criados no mês atual;
+  - valor total orçado — soma de **aprovados e pendentes** (recusados ficam de fora), informando em quantos orçamentos válidos;
+  - aprovados, com taxa de conversão (`aprovados ÷ total`);
+  - pendentes, com participação no total.
+- Gráfico de barras com os últimos seis meses (incluindo o atual), contando pela data de criação.
+- Gráfico de rosca com distribuição por status: aprovados, pendentes e recusados.
+- Tabela com os cinco orçamentos mais recentes (número, cliente, data de criação, valor e status).
+- Valores em centavos até a formatação na tela; percentuais com `Intl.NumberFormat`.
+- Estados de carregamento, erro com “Tentar novamente” e estado vazio com atalho para Orçamentos.
+- Indicadores recalculados a cada visita ao Dashboard (ao voltar de Orçamentos após criar, editar ou mudar status).
 
 ### 5.4 Clientes
 
@@ -311,6 +341,7 @@ O formulário usa o elemento nativo `<dialog>` com `showModal()`, que fornece fo
   - `parseCurrencyToCents`
   - `toLocalIsoDate`
   - `getTodayIsoDate`
+  - `addDaysToIsoDate`
 
 ### 5.8 Acessibilidade
 
@@ -324,6 +355,10 @@ O formulário usa o elemento nativo `<dialog>` com `showModal()`, que fornece fo
 - Mensagem de sucesso com `role="status"` e `aria-live="polite"`.
 - Respeito a `prefers-reduced-motion`.
 - Sidebar fechada no mobile removida da árvore de acessibilidade com `visibility: hidden`.
+- Visualização do orçamento com `aria-labelledby` e `aria-describedby`; tabela de itens com `caption` para leitores de tela.
+- Cópia do documento usada na impressão marcada com `aria-hidden`, para não duplicar o conteúdo na navegação assistiva.
+- Formulário de Configurações com labels associados, erros ligados aos campos por `aria-describedby` e erro de logotipo com `role="alert"`.
+- Dashboard com carregamento anunciado por `role="status"`/`aria-live`, gráficos com `role="img"` e rótulos descritivos, e estado vazio com ação direta.
 
 ### 5.9 Autenticação e segurança
 
@@ -338,6 +373,43 @@ O formulário usa o elemento nativo `<dialog>` com `showModal()`, que fornece fo
 - `user_id` preenchido por `default auth.uid()`, nunca pelo front-end.
 - Erros do Supabase Auth traduzidos para mensagens em português.
 - Confirmação de e-mail desativada no ambiente de desenvolvimento; deve ser reativada na publicação.
+
+### 5.10 Orçamentos
+
+- Lista carregada do Supabase: cada conta vê apenas os próprios orçamentos.
+- Busca por número ou nome do cliente.
+- Abas de status com contadores: todos, pendentes, aprovados e recusados.
+- Estado de carregamento, erro com “Tentar novamente” e estados vazios distintos.
+- Criação e edição em modal com cliente, status, emissão, validade e observações.
+- Itens escolhidos do catálogo ativo, com quantidade decimal (até 3 casas) e total por linha em tempo real.
+- O banco copia nome, unidade e preço do item no momento do salvamento (snapshot), preservando o histórico.
+- Desconto em valor fixo (R$) ou percentual (%), com subtotal, desconto e total recalculados no Postgres.
+- Código sequencial por conta no formato `ORC-AAAA-0001`, gerado por trigger.
+- Troca de status direto na linha: pendente, aprovado ou recusado.
+- Visualização somente leitura com o documento formatado.
+- Impressão/salvar PDF pela janela do navegador, sem biblioteca externa; apenas o documento é impresso.
+- Exclusão com confirmação; os itens saem junto por `ON DELETE CASCADE`.
+- Cabeçalho e itens gravados juntos pela função transacional `save_budget`.
+- Salvamento apenas por clique explícito: `Enter` em campo de texto não envia o formulário.
+- Validações na interface: cliente obrigatório, emissão obrigatória, validade não anterior à emissão, pelo menos um item, quantidade maior que zero, desconto entre 0 e 100% ou até o subtotal, observações com até 1.000 caracteres.
+- Erros do banco exibidos no modal ou em mensagem temporária na lista.
+- Visualização e PDF usam os dados da empresa (logotipo, nome, documento e contato) salvos em Configurações.
+- Ao criar um orçamento, validade e observações vêm das preferências de Configurações (quando definidas).
+
+### 5.11 Configurações
+
+- Uma configuração por conta, carregada do Supabase.
+- Blocos: identidade, endereço e preferências de orçamento.
+- Identidade: nome/razão social (obrigatório), CPF/CNPJ, e-mail, telefone, site e logotipo.
+- Endereço: CEP, rua, número, complemento, bairro, cidade e UF.
+- Preferências: validade padrão em dias (0 a 365; 0 desativa) e observações padrão.
+- Logotipo escolhido por arquivo de imagem (PNG, JPG ou WebP), redimensionado no navegador para até 400 × 200 pixels e salvo como data URL.
+- Documento, telefone e CEP mascarados na tela; o banco guarda somente os dígitos.
+- Validações: nome, documento (11 ou 14 dígitos), e-mail, telefone, CEP, UF, site, validade e observações.
+- Salvamento apenas por clique explícito; `Enter` em campo de texto não envia o formulário.
+- Estado de carregamento, erro com “Tentar novamente”, selo “Ainda não configurado” e mensagem de sucesso temporária.
+- Dados aplicados ao cabeçalho/rodapé do documento do orçamento e usados como padrão ao criar orçamentos.
+- As configurações são rebuscadas ao abrir a visualização e ao clicar em “Novo orçamento”, para refletir mudanças feitas em outra aba.
 
 ---
 
@@ -390,19 +462,83 @@ A interface usa camelCase e strings vazias; `src/services/products.js` converte 
 
 Também disponível: `supabase/verify-products.sql`, com consultas para conferir RLS, políticas, privilégios, constraints e índices.
 
+### Dados de orçamentos
+
+Tabelas `public.budgets` e `public.budget_items`, criadas por `supabase/migrations/20261214120000_create_budgets.sql`.
+
+`budgets`:
+
+- `id` (uuid);
+- `user_id` (uuid, dono do registro, default `auth.uid()`);
+- `client_id` (uuid opcional, `ON DELETE SET NULL`);
+- `client_name` (cópia do nome do cliente no momento do orçamento);
+- `code` (sequencial por conta, `ORC-AAAA-0001`);
+- `status` (`pending`, `approved`, `rejected`);
+- `issue_date`, `valid_until`, `notes`;
+- `subtotal_cents`, `discount_type` (`fixed`/`percent`), `discount_percent`, `discount_cents`, `total_cents` (bigint, em centavos);
+- `created_at`, `updated_at` (timestamptz; `updated_at` mantido por trigger).
+
+`budget_items`:
+
+- `id` (uuid);
+- `budget_id` (uuid, `ON DELETE CASCADE`);
+- `product_id` (uuid opcional, `ON DELETE SET NULL`);
+- `name`, `unit`, `price_cents` (cópia do catálogo no momento do salvamento);
+- `quantity` (`numeric(12,3)`, aceita frações);
+- `position` (ordem de exibição).
+
+Regras no banco:
+
+- `budget_counters` guarda o último número usado por conta e alimenta o código sequencial via trigger;
+- totais e desconto são recalculados no Postgres, que é a fonte da verdade;
+- RLS em `budgets` por `user_id`; `budget_items` herda o acesso por `EXISTS` em `budgets`;
+- cabeçalho e itens são gravados juntos pela função transacional `save_budget` (`SECURITY INVOKER`), criada em `supabase/migrations/20261214130000_save_budget_function.sql`;
+- `grant` explícito apenas para o papel `authenticated`.
+
+A interface usa camelCase; `src/services/budgets.js` converte para snake_case, `NULL` e centavos. A impressão do orçamento usa a janela do navegador, sem biblioteca de PDF.
+
+Também disponível: `supabase/verify-budgets.sql`, com consultas para conferir RLS, políticas, privilégios, triggers, índices e a função `save_budget`.
+
+### Dados de configurações da empresa
+
+Tabela `public.company_settings` no Supabase, criada por `supabase/migrations/20261214140000_create_company_settings.sql`.
+
+- Chave primária `user_id`, que também é o dono (default `auth.uid()`, `references auth.users on delete cascade`): uma linha por conta.
+- `company_name` obrigatório; `document`, `email`, `phone`, `website`;
+- endereço: `zip_code`, `address_line`, `address_number`, `address_complement`, `district`, `city`, `state`;
+- `logo_data_url` (data URL, até 400.000 caracteres);
+- `default_validity_days` (0 a 365, padrão 0) e `default_notes` (até 1.000 caracteres);
+- `created_at`, `updated_at` (mantido por trigger).
+
+Regras no banco:
+
+- constraints de tamanho e formato: documento com 11 ou 14 dígitos, telefone com 10 ou 11, CEP com 8, UF com 2 letras maiúsculas, e-mail básico, logo iniciado por `data:image/`;
+- RLS com políticas de select, insert e update por usuário;
+- `grant` explícito de select, insert e update apenas para `authenticated`; não há delete (as configurações pertencem à conta).
+
+O salvamento usa `upsert` com `onConflict: 'user_id'`: o PostgREST gera `INSERT ... ON CONFLICT (user_id) DO UPDATE`, sem precisar consultar antes se a linha existe. O `user_id` nunca é enviado pelo front.
+
+Também disponível: `supabase/verify-company-settings.sql`.
+
 ### Limitações conhecidas
 
-- **Orçamentos e Configurações** continuam placeholders e sem persistência.
-- **Dashboard usa dados fictícios** e não reflete os clientes/orçamentos reais.
-- **Busca de clientes e de produtos é feita no navegador**: a lista inteira é carregada; sem paginação.
+- **Dashboard carrega todos os orçamentos no navegador para agregar** os indicadores: é suficiente para o volume atual, mas sem paginação; se a base crescer, migrar a agregação para uma RPC/views no Postgres.
+- **O gráfico mensal usa a data de criação (`created_at`) no fuso local**, e não a data de emissão do orçamento.
+- **Busca de clientes, produtos e orçamentos é feita no navegador**: a lista inteira é carregada; sem paginação.
 - **Busca global da topbar e notificações são apenas visuais.**
-- **Geração de PDF ainda não existe.**
+- **A geração de PDF usa a janela de impressão do navegador**; não há download direto de um arquivo `.pdf`.
+- **Sem configurações, o documento usa a marca provisória OrçaPro**; com a empresa configurada, usa nome, logo, documento e contato.
 - **Publicação e domínio ainda não configurados.**
 - **Sem testes automatizados.**
 - **Sem README específico do projeto** (o README atual ainda é o do template Vite).
 - A validação de CPF/CNPJ verifica apenas quantidade de dígitos; não valida os dígitos verificadores.
-- A exclusão é física; quando existirem orçamentos, será preciso decidir entre inativar o cliente ou restringir a exclusão.
-- Produtos e serviços podem ser desativados, mas a exclusão também é física; orçamentos futuros deverão guardar uma cópia do nome/preço ou restringir a exclusão.
+- A exclusão é física. Orçamentos guardam uma cópia do nome do cliente e usam `ON DELETE SET NULL`, então excluir um cliente não quebra o histórico.
+- Produtos e serviços podem ser desativados, e a exclusão também é física. Orçamentos guardam uma cópia do nome, unidade e preço, então o histórico continua legível mesmo se o item for excluído.
+- Alterar um produto no catálogo não altera orçamentos já criados, por causa da cópia feita no salvamento.
+- O código do orçamento é sequencial por conta e por ano e não pode ser editado.
+- O logotipo fica como base64 na tabela, limitado a ~300 KB após redimensionamento para 400 × 200 px; não há upload em Storage nem imagem maior.
+- Os dados da empresa são lidos das configurações atuais em todos os documentos, inclusive nos antigos; não são copiados para cada orçamento como os itens.
+- O endereço não é buscado automaticamente pelo CEP; todos os campos são digitados manualmente.
 - A unidade de medida é texto livre com sugestões; não há tabela de unidades nem conversão entre elas.
 - A confirmação de e-mail está desligada em desenvolvimento; reativar em produção com SMTP configurado.
 - Sessão expirada durante uma ação mostra mensagem genérica; não há tratamento dedicado de reautenticação.
@@ -413,6 +549,7 @@ Também disponível: `supabase/verify-products.sql`, com consultas para conferir
 ## 7. Commits realizados
 
 ```text
+e795f8c feat: adiciona orcamentos, configuracoes e dashboard real
 33cc31c feat: adiciona produtos e servicos com supabase
 8b3b1a4 feat: integra supabase, autenticacao e clientes
 880bbc8 feat: adiciona exclusao de clientes com confirmacao
@@ -422,6 +559,8 @@ bd34cf4 feat: cria dashboard administrativo inicial
 ```
 
 Todos estão em `origin/main`.
+
+As Etapas 5 (Orçamentos), 6 (Configurações) e 7 (Dashboard real) foram concluídas, validadas e publicadas em 14/12/2026; a documentação foi atualizada em commit separado.
 
 ---
 
@@ -435,7 +574,7 @@ Todos estão em `origin/main`.
 6. **Estados de formulário controlados** e estado da lista elevado para a página (`Clients`), com o modal apenas devolvendo dados validados.
 7. **Modal nativo `<dialog>`** em vez de biblioteca de modal.
 8. **Estilos de painel compartilhados** movidos para `src/index.css`.
-9. **Marca provisória “OrçaPro”**; dados da empresa virão do módulo de Configurações.
+9. **Marca provisória “OrçaPro”** como fallback quando a empresa ainda não foi configurada; com dados em Configurações, o documento usa a marca da empresa.
 10. **Persistência no Supabase** com RLS por usuário; não há banco local.
 11. **Modal de confirmação genérico** (`ConfirmDialog`) com foco inicial no botão de cancelar, reutilizável em Produtos e Orçamentos.
 12. **Supabase Auth com e-mail e senha**, sem biblioteca de UI de autenticação.
@@ -450,15 +589,33 @@ Todos estão em `origin/main`.
 21. **Tipo do item** (`product`/`service`) e situação ativa/inativa para filtrar o catálogo sem excluir histórico.
 22. **Base visual compartilhada** em `FormModal.css`, reutilizada pelos modais de Clientes e Produtos (e futuramente Orçamentos).
 23. **Ativação com atualização parcial**: o botão da linha envia apenas `is_active`, sem reenviar o formulário inteiro.
+24. **Orçamento em duas tabelas** (`budgets` 1:N `budget_items`), em vez de guardar os itens em JSON: permite consultar e ordenar itens, aplicar constraints e evoluir o modelo.
+25. **Cópia dos dados do item** (nome, unidade e preço) no momento do salvamento: o orçamento é um documento histórico e não deve mudar quando o catálogo mudar.
+26. **Totais calculados no Postgres**: a interface calcula em paralelo só para exibir em tempo real; o valor gravado é sempre o recalculado pelo banco.
+27. **Função transacional `save_budget`**: cabeçalho e itens são gravados juntos, sem risco de salvar metade do orçamento.
+28. **Código sequencial por conta e ano** (`ORC-AAAA-0001`), gerado por trigger com uma tabela de contadores; o front nunca escolhe o número.
+29. **Status em inglês no banco** (`pending`/`approved`/`rejected`) e tradução na interface; o `StatusBadge` aceita também os nomes em português por compatibilidade.
+30. **Desconto com tipo explícito** (`fixed`/`percent`) e `discount_cents` já calculado, para relatórios não precisarem refazer a conta.
+31. **Exclusão física do orçamento com cascata** nos itens; o histórico de clientes e produtos é preservado pela cópia dos dados.
+32. **PDF pela impressão do navegador**, sem biblioteca: um portal preso ao `<body>` e regras `@media print` isolam o documento e mantêm o texto nítido e selecionável.
+33. **Salvamento apenas por clique explícito**: o botão principal não é `type="submit"` e o formulário cancela o envio implícito, evitando salvar sem querer ao teclar `Enter`.
+34. **Configurações em linha única por conta**: `user_id` é a chave primária, o que impede duplicidade e dispensa um `id` separado.
+35. **Upsert por `user_id`**: o serviço chama `.upsert(row, { onConflict: 'user_id' })`; o banco decide entre inserir e atualizar em uma viagem, sem enviar `user_id` do front.
+36. **Logotipo como data URL na própria tabela**: o navegador redimensiona e converte a imagem antes de salvar; evita configurar Storage e mantém o PDF funcionando offline, ao custo de um limite de tamanho e de uma coluna de texto grande.
+37. **Dígitos no banco, máscara na tela**: documento, telefone e CEP seguem o mesmo padrão de Clientes; o serviço remove a máscara antes de gravar e o formulário reaplica ao carregar.
+38. **Configurações rebuscadas ao abrir visualização e novo orçamento**: evita usar uma cópia antiga quando a empresa é alterada em outra aba, sem precisar de contexto global nem recarregar a página.
+39. **Dashboard agrega no navegador**: reutiliza `listBudgets()` com RLS e calcula tudo em `src/services/dashboard.js`, sem migração nova; a tela só conhece o formato final, então trocar por uma RPC no futuro não exige mudar o JSX.
+40. **Valor total orçado exclui recusados**: soma apenas aprovados e pendentes, representando as propostas ainda válidas ou fechadas.
+41. **Indicadores sem dados fictícios**: os selos dos cartões mostram informações reais (criados no mês, conversão, participação) em vez de tendências inventadas, e os gráficos/tabelas são recalculados a cada visita ao Dashboard; remover orçamentos ou alterar status reflete na próxima abertura.
 
 ---
 
 ## 9. Próximos passos recomendados
 
-> Etapas 1, 2 (dashboard, listagem, cadastro, edição e exclusão de clientes) e 3
-> (Supabase, autenticação e persistência) estão concluídas. A partir daqui, os
-> próximos módulos seguem o padrão já validado em Clientes: tabela com RLS,
-> camada de serviço e tela com carregamento/erro/estado vazio.
+> Etapas 1, 2 (dashboard, listagem, cadastro, edição e exclusão de clientes), 3
+> (Supabase, autenticação e persistência), 4 (Produtos e serviços), 5
+> (Orçamentos), 6 (Configurações) e 7 (Dashboard real) estão concluídas. A
+> partir daqui, os próximos passos são publicação, documentação e portfólio.
 
 ### Etapa 4 — Produtos e serviços (concluída)
 
@@ -470,28 +627,39 @@ Todos estão em `origin/main`.
 - Base de modal compartilhada entre Clientes e Produtos.
 - Validação com lint, build e navegador concluída.
 
-### Etapa 5 — Orçamentos
+### Etapa 5 — Orçamentos (concluída)
 
-- Seleção de cliente.
-- Inclusão de produtos/serviços.
-- Quantidades e cálculo automático.
-- Descontos.
-- Status: pendente, aprovado, recusado.
-- Histórico.
-- Geração de PDF.
-- Regras de negócio e totais.
+- Tabelas `budgets`, `budget_items` e `budget_counters` criadas no Supabase com RLS por usuário.
+- Cabeçalho e itens gravados juntos pela função transacional `save_budget`.
+- Código sequencial `ORC-AAAA-0001` por conta, gerado no banco.
+- Itens copiados do catálogo no momento do salvamento (nome, unidade e preço).
+- Desconto fixo ou percentual, com totais recalculados no Postgres.
+- Listagem com busca, abas por status e contadores.
+- Criação e edição com validações, total em tempo real e salvamento só por clique.
+- Troca rápida de status direto na linha.
+- Visualização somente leitura e impressão/salvar PDF pelo navegador.
+- Exclusão com confirmação e itens em cascata.
+- Validação com lint, build e testes manuais concluída.
 
-### Etapa 6 — Configurações
+### Etapa 6 — Configurações (concluída)
 
-- Dados da empresa.
-- Logotipo.
-- Informações de contato.
-- Preferências de apresentação dos orçamentos.
+- Tabela `company_settings`, uma linha por conta (`user_id` como PK), com RLS e upsert.
+- Identidade, endereço, contato e preferências de orçamento salvos no Supabase.
+- Logotipo redimensionado no navegador e salvo como data URL.
+- Validade padrão e observações padrão aplicadas ao criar novos orçamentos.
+- Aplicação da marca, documento e contato no documento do orçamento e no PDF.
+- Rebuscagem das configurações ao abrir a visualização e o formulário.
+- Validação com lint, build e testes manuais concluída.
 
-### Etapa 7 — Dashboard real
+### Etapa 7 — Dashboard real (concluída)
 
-- Substituir números fictícios por consultas agregadas.
-- Atualizar indicadores após criar/editar orçamentos.
+- `src/data/dashboard.js` removido; dados fictícios substituídos por `src/services/dashboard.js`, que busca os orçamentos do Supabase e agrega no navegador.
+- Indicadores reais: total de orçamentos (com criados no mês), valor total orçado (aprovados + pendentes), aprovados com taxa de conversão e pendentes com participação.
+- Gráfico de barras dos últimos seis meses pela data de criação e gráfico de rosca por status.
+- Tabela com os cinco orçamentos recentes vindos do banco.
+- Estados de carregamento, erro com “Tentar novamente” e vazio com atalho para Orçamentos.
+- Indicadores atualizados a cada visita ao Dashboard.
+- Validação com lint, build e testes manuais concluída.
 
 ### Etapa 8 — Publicação
 
@@ -525,8 +693,10 @@ em C:\Users\DBedin\sistema-orcamentos.
 Leia o arquivo docs/ESTADO-DO-PROJETO.md e o código atual do projeto.
 O repositório está em https://github.com/DVBEDIN/sistema-orcamentos.
 
-Vamos continuar na etapa 5: módulo de Orçamentos, com seleção de cliente,
-itens do catálogo, quantidades, preços e status.
+Vamos continuar na etapa 8: Publicação no Cloudflare Pages, com build de
+produção, variáveis de ambiente, fallback de SPA e revisão de RLS/SMTP.
+As etapas 4 (Produtos e serviços), 5 (Orçamentos), 6 (Configurações) e
+7 (Dashboard real) estão concluídas.
 
 Mantenha o acompanhamento passo a passo, explique os conceitos de React
 envolvidos e não avance sem validar o funcionamento comigo.

@@ -1,10 +1,11 @@
 # Estado do Projeto — OrçaPro
 
-**Última atualização:** 14/12/2026
+**Última atualização:** 15/12/2026
 **Repositório:** https://github.com/DVBEDIN/sistema-orcamentos
 **Branch principal:** `main`
-**Situação do Git:** Etapas 5, 6 e 7 commitadas e enviadas para `origin/main`
-**Último commit de código:** `e795f8c feat: adiciona orcamentos, configuracoes e dashboard real`
+**Situação do Git:** Etapas 1 a 8 commitadas e enviadas para `origin/main`
+**Último commit de código:** `830c321 feat: oculta cadastro publico na tela de login`
+**Aplicação publicada:** https://sistema-orcamentos-bg5.pages.dev
 
 ---
 
@@ -38,7 +39,7 @@ Posteriormente, usar o projeto como demonstração para serviços na Workana.
 | Oxlint 1.94.0 | Lint |
 | Git + GitHub | Versionamento |
 | Supabase (`@supabase/supabase-js` 2.x) | Autenticação, PostgreSQL, RLS e persistência |
-| Cloudflare Pages | Ainda não configurado |
+| Cloudflare Pages | Publicação do build `dist` com deploy automático a partir de `main` |
 
 **Ambiente verificado:** Node.js 26.14.0 e npm 11.21.3 no Windows.
 
@@ -69,9 +70,11 @@ git commit -m "tipo: descricao"
 git push
 ```
 
-Antes de rodar, copie `.env.example` para `.env.local` e preencha `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`. O `.env.local` é ignorado pelo Git.
+Antes de rodar o projeto, copie `.env.example` para `.env.local` e preencha `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`. O `.env.local` é ignorado pelo Git.
 
 O projeto não possui testes automatizados nesta etapa. A validação é feita com lint, build e testes manuais no navegador.
+
+O deploy é automático: todo push em `main` faz o Cloudflare Pages rodar `npm run build` e publicar a pasta `dist` em https://sistema-orcamentos-bg5.pages.dev.
 
 ---
 
@@ -85,7 +88,8 @@ sistema-orcamentos/
 ├── .gitignore
 ├── .env.example
 ├── public/
-│   └── favicon.svg
+│   ├── favicon.svg
+│   └── _redirects
 ├── docs/
 │   └── ESTADO-DO-PROJETO.md
 ├── scripts/
@@ -96,10 +100,12 @@ sistema-orcamentos/
 │   │   ├── 20261211120000_create_products.sql
 │   │   ├── 20261214120000_create_budgets.sql
 │   │   ├── 20261214130000_save_budget_function.sql
-│   │   └── 20261214140000_create_company_settings.sql
+│   │   ├── 20261214140000_create_company_settings.sql
+│   │   └── 20261215120000_harden_function_permissions.sql
 │   ├── verify-budgets.sql
 │   ├── verify-clients.sql
 │   ├── verify-company-settings.sql
+│   ├── verify-function-permissions.sql
 │   └── verify-products.sql
 └── src/
     ├── App.jsx
@@ -201,8 +207,9 @@ sistema-orcamentos/
 | `src/pages/Clients.jsx` | Listagem, busca, criação, edição e exclusão de clientes |
 | `src/pages/Products.jsx` | Catálogo com busca, filtros, criação, edição, ativação e exclusão |
 | `src/pages/Settings.jsx` | Formulário de identidade, endereço, logotipo e preferências da empresa |
-| `src/pages/Login.jsx` | Entrar e criar conta |
+| `src/pages/Login.jsx` | Entrar; o cadastro público fica oculto por padrão (`VITE_ALLOW_SIGNUP`) |
 | `src/pages/PlaceholderPage.jsx` | Telas em construção e página 404 |
+| `public/_redirects` | Rewrite de SPA no Cloudflare Pages: qualquer rota cai em `index.html` |
 
 ---
 
@@ -222,7 +229,7 @@ sistema-orcamentos/
 
 | Rota | Situação |
 |---|---|
-| `/login` | Pública (entrar e criar conta) |
+| `/login` | Pública (apenas entrar; o cadastro público está desativado) |
 | `/` | Dashboard implementado com dados reais dos orçamentos (protegido) |
 | `/clientes` | Implementado com persistência no Supabase (listar, buscar, criar, editar e excluir) |
 | `/produtos` | Implementado com persistência no Supabase (listar, buscar, filtrar, criar, editar, ativar/desativar e excluir) |
@@ -363,16 +370,18 @@ O formulário usa o elemento nativo `<dialog>` com `showModal()`, que fornece fo
 ### 5.9 Autenticação e segurança
 
 - Supabase Auth com e-mail e senha.
-- Cadastro, login e logout.
+- Login e logout; o cadastro público está desativado no Supabase e o link “Criar conta” fica oculto no build (`VITE_ALLOW_SIGNUP`).
+- Novos usuários são criados manualmente em **Authentication → Users → Add user**.
 - Sessão persistida no navegador (localStorage) e renovada automaticamente.
 - Rotas internas protegidas por `RequireAuth`; `/login` é pública.
 - Após o login, o usuário volta à rota que tentou abrir (`location.state.from`).
 - Topbar mostra o e-mail da conta e o botão “Sair”.
-- RLS na tabela `clients`: cada conta lê e grava apenas os próprios registros.
+- RLS em `clients`, `products`, `budgets`, `budget_items` e `company_settings`: cada conta lê e grava apenas os próprios registros.
 - Permissão explícita apenas para o papel `authenticated`; `anon` sem acesso.
 - `user_id` preenchido por `default auth.uid()`, nunca pelo front-end.
 - Erros do Supabase Auth traduzidos para mensagens em português.
-- Confirmação de e-mail desativada no ambiente de desenvolvimento; deve ser reativada na publicação.
+- Confirmação de e-mail desligada em produção para não depender de SMTP; o cadastro fechado impede que terceiros criem contas.
+- Funções de trigger e `rls_auto_enable` sem execução pública; `save_budget` liberada apenas para `authenticated` (migração `20261215120000`).
 
 ### 5.10 Orçamentos
 
@@ -410,6 +419,19 @@ O formulário usa o elemento nativo `<dialog>` com `showModal()`, que fornece fo
 - Estado de carregamento, erro com “Tentar novamente”, selo “Ainda não configurado” e mensagem de sucesso temporária.
 - Dados aplicados ao cabeçalho/rodapé do documento do orçamento e usados como padrão ao criar orçamentos.
 - As configurações são rebuscadas ao abrir a visualização e ao clicar em “Novo orçamento”, para refletir mudanças feitas em outra aba.
+
+### 5.12 Publicação
+
+- Aplicação publicada em **https://sistema-orcamentos-bg5.pages.dev** (Cloudflare Pages, plano gratuito).
+- Projeto conectado ao repositório `DVBEDIN/sistema-orcamentos`; cada push em `main` dispara um novo deploy automático.
+- Configuração do build no Cloudflare: comando `npm run build`, saída `dist`, branch `main` e root vazio.
+- Variáveis cadastradas no Cloudflare: `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` (somente a chave publicável; nunca `service_role`). As variáveis do Vite são incorporadas no build.
+- Fallback de SPA em `public/_redirects` com `/* /index.html 200` (rewrite, não redirecionamento).
+- Rotas validadas em produção: `/`, `/clientes`, `/produtos`, `/orcamentos`, `/configuracoes` e uma rota inexistente respondem HTTP 200 com o HTML da SPA.
+- Supabase Auth: Site URL e Redirect URLs apontando para o domínio publicado.
+- Security Advisor sem avisos de RLS ou de funções `SECURITY DEFINER`. Se aparecer o aviso de **Leaked Password Protection**, ele depende do plano Pro e foi aceito conscientemente.
+- Testes manuais em produção: login, navegação entre telas, leitura/gravação de dados e recarregamento direto de rotas internas.
+- Sem domínio próprio por decisão do projeto: o endereço `pages.dev` é suficiente.
 
 ---
 
@@ -520,6 +542,14 @@ O salvamento usa `upsert` com `onConflict: 'user_id'`: o PostgREST gera `INSERT 
 
 Também disponível: `supabase/verify-company-settings.sql`.
 
+### Funções e permissões no banco
+
+A migração `20261215120000_harden_function_permissions.sql` fecha uma brecha padrão do PostgreSQL: funções novas nascem com `EXECUTE` para `PUBLIC`, e o schema `public` é exposto pela API do Supabase.
+
+- `set_budget_code()` (trigger do código do orçamento), `set_updated_at()` e `rls_auto_enable()` (trigger de evento) têm `EXECUTE` revogado de `public`, `anon` e `authenticated`. Elas continuam disparando normalmente: o PostgreSQL não verifica esse privilégio no momento do gatilho.
+- `save_budget(...)` continua disponível apenas para `authenticated`, que é quem chama a RPC pelo app.
+- `supabase/verify-function-permissions.sql` confere quem pode executar cada função e se os gatilhos seguem instalados.
+
 ### Limitações conhecidas
 
 - **Dashboard carrega todos os orçamentos no navegador para agregar** os indicadores: é suficiente para o volume atual, mas sem paginação; se a base crescer, migrar a agregação para uma RPC/views no Postgres.
@@ -528,7 +558,10 @@ Também disponível: `supabase/verify-company-settings.sql`.
 - **Busca global da topbar e notificações são apenas visuais.**
 - **A geração de PDF usa a janela de impressão do navegador**; não há download direto de um arquivo `.pdf`.
 - **Sem configurações, o documento usa a marca provisória OrçaPro**; com a empresa configurada, usa nome, logo, documento e contato.
-- **Publicação e domínio ainda não configurados.**
+- **Publicado apenas no domínio `pages.dev`**: não há domínio próprio nem DNS customizado.
+- **Cadastro público desativado**: novos usuários dependem de criação manual no painel do Supabase.
+- **Confirmação de e-mail e SMTP não configurados**: o app não tem tela de “esqueci minha senha”; qualquer e-mail enviado pelo Supabase usa o SMTP padrão, limitado a 2 e-mails por hora.
+- **Leaked Password Protection indisponível no plano Free**; a proteção contra senhas vazadas exigiria o plano Pro.
 - **Sem testes automatizados.**
 - **Sem README específico do projeto** (o README atual ainda é o do template Vite).
 - A validação de CPF/CNPJ verifica apenas quantidade de dígitos; não valida os dígitos verificadores.
@@ -540,7 +573,8 @@ Também disponível: `supabase/verify-company-settings.sql`.
 - Os dados da empresa são lidos das configurações atuais em todos os documentos, inclusive nos antigos; não são copiados para cada orçamento como os itens.
 - O endereço não é buscado automaticamente pelo CEP; todos os campos são digitados manualmente.
 - A unidade de medida é texto livre com sugestões; não há tabela de unidades nem conversão entre elas.
-- A confirmação de e-mail está desligada em desenvolvimento; reativar em produção com SMTP configurado.
+- A confirmação de e-mail está desligada em produção; a barreira contra contas indevidas é o cadastro público fechado.
+- A senha mínima continua no padrão do Supabase (6 caracteres); aumentar a exigência é uma melhoria futura.
 - Sessão expirada durante uma ação mostra mensagem genérica; não há tratamento dedicado de reautenticação.
 - O bundle passa de 500 kB (aviso do Vite) por causa do `supabase-js`; candidato a code splitting.
 
@@ -549,6 +583,10 @@ Também disponível: `supabase/verify-company-settings.sql`.
 ## 7. Commits realizados
 
 ```text
+830c321 feat: oculta cadastro publico na tela de login
+ce88592 chore: restringe execucao de funcoes no banco
+5c88d39 chore: adiciona fallback de SPA para Cloudflare Pages
+6634bc9 docs: registra etapas 5, 6 e 7 concluidas
 e795f8c feat: adiciona orcamentos, configuracoes e dashboard real
 33cc31c feat: adiciona produtos e servicos com supabase
 8b3b1a4 feat: integra supabase, autenticacao e clientes
@@ -560,7 +598,7 @@ bd34cf4 feat: cria dashboard administrativo inicial
 
 Todos estão em `origin/main`.
 
-As Etapas 5 (Orçamentos), 6 (Configurações) e 7 (Dashboard real) foram concluídas, validadas e publicadas em 14/12/2026; a documentação foi atualizada em commit separado.
+As Etapas 1 a 8 estão concluídas. As Etapas 5 (Orçamentos), 6 (Configurações) e 7 (Dashboard real) foram publicadas em 14/12/2026; a Etapa 8 (publicação no Cloudflare Pages) foi concluída em 15/12/2026.
 
 ---
 
@@ -607,15 +645,21 @@ As Etapas 5 (Orçamentos), 6 (Configurações) e 7 (Dashboard real) foram conclu
 39. **Dashboard agrega no navegador**: reutiliza `listBudgets()` com RLS e calcula tudo em `src/services/dashboard.js`, sem migração nova; a tela só conhece o formato final, então trocar por uma RPC no futuro não exige mudar o JSX.
 40. **Valor total orçado exclui recusados**: soma apenas aprovados e pendentes, representando as propostas ainda válidas ou fechadas.
 41. **Indicadores sem dados fictícios**: os selos dos cartões mostram informações reais (criados no mês, conversão, participação) em vez de tendências inventadas, e os gráficos/tabelas são recalculados a cada visita ao Dashboard; remover orçamentos ou alterar status reflete na próxima abertura.
+42. **Publicação no Cloudflare Pages conectada ao GitHub**, com deploy automático a cada push em `main`, build `npm run build` e saída `dist`.
+43. **Fallback de SPA por rewrite** (`/* /index.html 200`), não redirecionamento, para preservar a URL digitada e o histórico do navegador.
+44. **Variáveis do Supabase cadastradas no Cloudflare** e embutidas no build pelo Vite; somente a chave publicável, nunca a `service_role`.
+45. **Cadastro público fechado e confirmação de e-mail desligada** nesta fase: usuários são criados manualmente, evitando a dependência de SMTP com limite de 2 e-mails por hora.
+46. **`VITE_ALLOW_SIGNUP` com padrão fechado**: a tela de login só exibe “Criar conta” quando o build recebe `true`, alinhando a interface à regra do servidor.
+47. **Privilégios de função endurecidos**: `EXECUTE` revogado de `PUBLIC`, `anon` e `authenticated` nas funções de gatilho; `save_budget` restrita a `authenticated`.
+48. **Domínio próprio descartado por ora**: `pages.dev` atende ao objetivo e evita custo e gestão de DNS.
 
 ---
 
 ## 9. Próximos passos recomendados
 
-> Etapas 1, 2 (dashboard, listagem, cadastro, edição e exclusão de clientes), 3
-> (Supabase, autenticação e persistência), 4 (Produtos e serviços), 5
-> (Orçamentos), 6 (Configurações) e 7 (Dashboard real) estão concluídas. A
-> partir daqui, os próximos passos são publicação, documentação e portfólio.
+> Etapas 1 a 8 estão concluídas, incluindo a publicação em produção. A partir
+> daqui, os próximos passos são documentação e portfólio (Etapa 9); code
+> splitting e domínio próprio ficam como melhorias opcionais.
 
 ### Etapa 4 — Produtos e serviços (concluída)
 
@@ -661,18 +705,17 @@ As Etapas 5 (Orçamentos), 6 (Configurações) e 7 (Dashboard real) foram conclu
 - Indicadores atualizados a cada visita ao Dashboard.
 - Validação com lint, build e testes manuais concluída.
 
-### Etapa 8 — Publicação
+### Etapa 8 — Publicação (concluída)
 
-- Cloudflare Pages.
-- Build de produção.
-- Variáveis de ambiente na plataforma (`VITE_SUPABASE_URL` e publishable key).
-- Fallback de SPA para rotas como `/clientes` (arquivo `_redirects` ou configuração equivalente).
-- Reativar a confirmação de e-mail e configurar SMTP.
-- Adicionar a URL publicada nas Redirect URLs do Supabase Auth.
-- Revisar o Security Advisor e as políticas RLS em produção.
-- Domínio, DNS e HTTPS.
-- Testes em produção.
-- Opcional: code splitting para reduzir o bundle inicial.
+- Cloudflare Pages conectado ao GitHub, com deploy automático a partir de `main` em **https://sistema-orcamentos-bg5.pages.dev**.
+- Build de produção com `npm run build`, saída `dist` e variáveis `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`.
+- Fallback de SPA em `public/_redirects` (`/* /index.html 200`), validado em todas as rotas, inclusive rota inexistente.
+- Site URL e Redirect URLs do Supabase Auth apontando para o domínio publicado.
+- Revisão do Security Advisor: funções `SECURITY DEFINER` restringidas pela migração `20261215120000`; RLS confirmada nas tabelas.
+- Cadastro público desativado, confirmação de e-mail desligada e usuários criados manualmente; SMTP próprio não foi necessário.
+- Testes manuais em produção concluídos.
+- Decisão: manter apenas o domínio `pages.dev`, sem DNS próprio.
+- Pendências opcionais: code splitting do bundle e proteção contra senhas vazadas (plano Pro).
 
 ### Etapa 9 — Documentação e portfólio
 
@@ -693,10 +736,10 @@ em C:\Users\DBedin\sistema-orcamentos.
 Leia o arquivo docs/ESTADO-DO-PROJETO.md e o código atual do projeto.
 O repositório está em https://github.com/DVBEDIN/sistema-orcamentos.
 
-Vamos continuar na etapa 8: Publicação no Cloudflare Pages, com build de
-produção, variáveis de ambiente, fallback de SPA e revisão de RLS/SMTP.
-As etapas 4 (Produtos e serviços), 5 (Orçamentos), 6 (Configurações) e
-7 (Dashboard real) estão concluídas.
+Vamos continuar na etapa 9: documentação e portfólio (README, capturas de
+tela, descrição técnica e apresentação). As etapas 1 a 8 estão concluídas e a
+aplicação está publicada em https://sistema-orcamentos-bg5.pages.dev.
+Também podemos avaliar melhorias opcionais, como code splitting do bundle.
 
 Mantenha o acompanhamento passo a passo, explique os conceitos de React
 envolvidos e não avance sem validar o funcionamento comigo.

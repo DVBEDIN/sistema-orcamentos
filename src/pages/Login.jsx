@@ -54,7 +54,12 @@ export default function Login() {
   const [info, setInfo] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const isSignup = mode === 'signup'
+  // O cadastro público fica escondido por padrão porque o projeto fecha novos
+  // cadastros no Supabase (Authentication → Sign In / Providers → "Allow new
+  // users to sign up"). Para exibir a criação de conta, defina
+  // VITE_ALLOW_SIGNUP=true no .env.local ou no build.
+  const allowSignup = import.meta.env.VITE_ALLOW_SIGNUP === 'true'
+  const isSignup = allowSignup && mode === 'signup'
   const from = location.state?.from?.pathname ?? '/'
 
   if (isLoading) {
@@ -67,6 +72,10 @@ export default function Login() {
   }
 
   function switchMode() {
+    if (!allowSignup) {
+      return
+    }
+
     setMode(isSignup ? 'login' : 'signup')
     setError('')
     setInfo('')
@@ -216,16 +225,18 @@ export default function Login() {
           </button>
         </form>
 
-        <div className="login-switch">
-          <span>{isSignup ? 'Já tem uma conta?' : 'Ainda não tem conta?'}</span>
-          <button
-            type="button"
-            className="login-switch-button"
-            onClick={switchMode}
-          >
-            {isSignup ? 'Entrar' : 'Criar conta'}
-          </button>
-        </div>
+        {allowSignup && (
+          <div className="login-switch">
+            <span>{isSignup ? 'Já tem uma conta?' : 'Ainda não tem conta?'}</span>
+            <button
+              type="button"
+              className="login-switch-button"
+              onClick={switchMode}
+            >
+              {isSignup ? 'Entrar' : 'Criar conta'}
+            </button>
+          </div>
+        )}
       </div>
 
       <p className="login-footnote">
